@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Solow Growth Lab: an interactive Solow model simulator</title>
+<meta name="description" content="Interactive simulator for the Solow growth model: variables and parameters, steady states, population growth, technological progress, the Golden Rule and balanced growth.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,600&display=swap" rel="stylesheet">
+<style>
+/* ---------- Tokens ---------- */
+:root{
+  color-scheme: light;
+  --page:#f1f4f7;
+  --paper-line:rgba(19,40,60,.045);
+  --surface:#ffffff;
+  --surface-2:#f6f8fa;
+  --ink:#13283c;
+  --ink-2:#4b5c6d;
+  --ink-3:#5f6c79;
+  --rule:#d6dde4;
+  --grid:#ebeff3;
+  --focus:#1757ac;
+  --good:#006c10;
+  --bad:#b42324;
+  /* Economic quantities: one colour per quantity, everywhere in the lab */
+  --c-output:#257de0;     /* output y, f(k) */
+  --c-invest:#00b894;     /* investment i, s f(k) */
+  --c-breakeven:#f47230;  /* break-even investment */
+  --c-cons:#f2a600;       /* consumption c */
+  --c-capital:#008a17;    /* capital k */
+  --c-total:#ee7fac;      /* total output Y */
+  --c-countryA:#257de0;
+  --c-countryB:#ec4647;
+  --serif:"Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
+  --sans:"Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --page:#111519; --paper-line:rgba(230,236,240,.035);
+    --surface:#191e23; --surface-2:#1f252b;
+    --ink:#e6ebef; --ink-2:#a9b5bf; --ink-3:#8b98a4; --rule:#2d363e; --grid:#242b32; --focus:#6aabf1;
+    --good:#4cc35e; --bad:#ff8384;
+    --c-output:#338ced; --c-invest:#00a888; --c-breakeven:#e76624; --c-cons:#d28e05;
+    --c-capital:#0aac23; --c-total:#e24d8b; --c-countryA:#338ced; --c-countryB:#eb6263;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --page:#111519; --paper-line:rgba(230,236,240,.035);
+  --surface:#191e23; --surface-2:#1f252b;
+  --ink:#e6ebef; --ink-2:#a9b5bf; --ink-3:#8b98a4; --rule:#2d363e; --grid:#242b32; --focus:#6aabf1;
+  --good:#4cc35e; --bad:#ff8384;
+  --c-output:#338ced; --c-invest:#00a888; --c-breakeven:#e76624; --c-cons:#d28e05;
+  --c-capital:#0aac23; --c-total:#e24d8b; --c-countryA:#338ced; --c-countryB:#eb6263;
+}
+
+/* ---------- Base ---------- */
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{
+  margin:0; color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.55;
+  background-color:var(--page);
+  background-image:
+    linear-gradient(var(--paper-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--paper-line) 1px, transparent 1px);
+  background-size:24px 24px;
+}
+:focus-visible{outline:2px solid var(--focus); outline-offset:2px}
+a{color:var(--focus)}
+h1,h2,h3,h4{font-family:var(--serif); font-weight:600; line-height:1.2; margin:0}
+p{margin:0 0 .85em}
+.prose{font-family:var(--serif); font-size:1.08rem; line-height:1.65; max-width:68ch}
+.prose p:last-child{margin-bottom:0}
+.prose ul,.prose ol{padding-left:1.25em; margin:0 0 .85em}
+.prose li{margin-bottom:.35em}
+.m{font-family:var(--serif); font-style:italic; white-space:nowrap}
+.m .up{font-style:normal}
+sub,sup{font-size:.72em; line-height:0}
+.frac{display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; font-size:.92em; margin:0 .12em}
+.frac > span:first-child{border-bottom:1px solid currentColor; padding:0 .2em}
+.frac > span:last-child{padding:0 .2em}
+.eq{font-family:var(--serif); font-size:1.12rem; padding:.55em .9em; margin:.6em 0 .9em; background:var(--surface-2); border-left:3px solid var(--rule); border-radius:0 6px 6px 0; overflow-x:auto; white-space:nowrap}
+.eq .note{font-family:var(--sans); font-style:normal; font-size:.82rem; color:var(--ink-2); margin-left:1em; white-space:normal}
+
+/* ---------- Header ---------- */
+.top{
+  position:sticky; top:0; z-index:20; background:var(--surface); background:color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter:blur(6px); border-bottom:1px solid var(--rule);
+}
+.top-inner{display:flex; align-items:center; gap:1rem; padding:.7rem 1.25rem; max-width:1440px; margin:0 auto; flex-wrap:wrap}
+.brand{display:flex; align-items:baseline; gap:.75rem; margin-right:auto; min-width:0}
+.brand h1{font-size:1.35rem; letter-spacing:-.01em; white-space:nowrap}
+.brand span{color:var(--ink-2); font-size:.9rem}
+.seg{display:inline-flex; border:1px solid var(--rule); border-radius:8px; padding:2px; background:var(--surface-2)}
+.seg button{border:0; background:transparent; color:var(--ink-2); font:inherit; font-size:.88rem; padding:.32rem .75rem; border-radius:6px; cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink); color:var(--surface)}
+.seg-label{font-size:.82rem; color:var(--ink-2); margin-right:.4rem}
+.iconbtn{border:1px solid var(--rule); background:var(--surface); color:var(--ink); border-radius:8px; padding:.32rem .6rem; font:inherit; font-size:.88rem; cursor:pointer}
+
+/* ---------- Shell ---------- */
+.shell{display:grid; grid-template-columns:250px minmax(0,1fr); max-width:1440px; margin:0 auto; gap:0}
+nav.chapters{position:sticky; top:58px; align-self:start; height:calc(100vh - 58px); overflow:auto; padding:1.4rem 1rem 2rem 1.25rem; border-right:1px solid var(--rule)}
+nav.chapters ol{list-style:none; margin:0; padding:0; counter-reset:ch}
+nav.chapters li{margin:0}
+nav.chapters a{display:grid; grid-template-columns:1.7rem 1fr; gap:.2rem; padding:.48rem .55rem; border-radius:8px; color:var(--ink-2); text-decoration:none; font-size:.94rem; line-height:1.3}
+nav.chapters a .n{font-family:var(--serif); font-weight:600; color:var(--ink-3)}
+nav.chapters a:hover{background:var(--surface-2); color:var(--ink)}
+nav.chapters a[aria-current="page"]{background:var(--surface); color:var(--ink); box-shadow:inset 3px 0 0 var(--ink); font-weight:700}
+nav.chapters a[aria-current="page"] .n{color:var(--ink)}
+nav.chapters .navnote{font-size:.82rem; color:var(--ink-3); margin:1.2rem .55rem 0; line-height:1.45}
+main{padding:2rem 2rem 4rem; min-width:0}
+.chapter{display:none; max-width:1160px}
+.chapter.active{display:block}
+.chapter > header{margin-bottom:1.4rem; max-width:72ch}
+.chapter > header .kicker{font-family:var(--serif); color:var(--ink-3); font-size:1rem; margin-bottom:.25rem}
+.chapter > header h2{font-size:clamp(1.9rem, 3.2vw, 2.6rem); letter-spacing:-.015em; margin-bottom:.6rem}
+.chapter > header .lede{font-family:var(--serif); font-size:1.2rem; color:var(--ink-2); line-height:1.55}
+.chapter h3{font-size:1.4rem; margin:2.2rem 0 .7rem}
+.chapter h3:first-child{margin-top:0}
+
+/* Plain / technical reading layers */
+.duo{display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin:0 0 1.4rem}
+.layer{background:var(--surface); border:1px solid var(--rule); border-radius:10px; padding:1.1rem 1.25rem 1.2rem; min-width:0}
+.layer > .tag{display:flex; align-items:center; gap:.5rem; font-size:.86rem; font-weight:700; color:var(--ink-2); margin-bottom:.6rem}
+.layer > .tag::before{content:""; width:18px; height:2px; background:var(--ink-2)}
+.layer.tech{background:var(--surface-2)}
+.layer.tech > .tag::before{height:6px; width:6px; border-radius:50%}
+body.mode-plain .tech, body.mode-tech .plain{display:none !important}
+body.mode-plain .duo, body.mode-tech .duo{grid-template-columns:1fr}
+body.mode-plain .duo > .layer, body.mode-tech .duo > .layer{max-width:80ch}
+
+/* Callouts */
+.try{border:1px dashed var(--ink-3); border-radius:10px; padding:1rem 1.25rem; margin:1.25rem 0; background:var(--surface)}
+.try h4{font-size:1.1rem; margin-bottom:.5rem}
+.try ol{margin:0; padding-left:1.3em; font-family:var(--serif); font-size:1.02rem}
+.try li{margin-bottom:.35em}
+
+/* Tables */
+.tbl-wrap{overflow-x:auto; border:1px solid var(--rule); border-radius:10px; background:var(--surface); margin:.6rem 0 1.4rem}
+table{border-collapse:collapse; width:100%; font-size:.93rem}
+th,td{text-align:left; padding:.55rem .8rem; border-bottom:1px solid var(--grid); vertical-align:top}
+th{font-weight:700; color:var(--ink-2); background:var(--surface-2); font-size:.86rem}
+tr:last-child td{border-bottom:0}
+td.sym{font-family:var(--serif); font-style:italic; font-size:1.05rem; white-space:nowrap}
+td.num{font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap}
+.pill{display:inline-block; font-size:.78rem; font-weight:700; padding:.1rem .5rem; border-radius:999px; border:1px solid currentColor; white-space:nowrap}
+.pill.endo{color:var(--c-output)}
+.pill.exo{color:var(--ink-2)}
+
+/* ---------- Lab ---------- */
+.lab{display:grid; grid-template-columns:290px minmax(0,1fr); gap:1.25rem; margin:1.2rem 0 1.6rem; align-items:start}
+.lab-controls{background:var(--surface); border:1px solid var(--rule); border-radius:10px; padding:1rem 1rem 1.1rem}
+.lab-controls h4{font-family:var(--sans); font-size:.86rem; font-weight:700; color:var(--ink-2); margin:1rem 0 .45rem}
+.lab-controls h4:first-child{margin-top:0}
+.ctl{margin-bottom:.75rem}
+.ctl-row{display:flex; justify-content:space-between; align-items:baseline; gap:.5rem}
+.ctl label{font-size:.92rem; font-weight:700}
+.ctl label .m{font-weight:400; margin-left:.3em; color:var(--ink-2)}
+.ctl output{font-variant-numeric:tabular-nums; font-size:.95rem; font-weight:700}
+.ctl .hint{font-size:.8rem; color:var(--ink-2); line-height:1.35; margin-top:.1rem}
+input[type=range]{width:100%; margin:.3rem 0 0; accent-color:var(--ink); height:22px; cursor:pointer}
+.btns{display:flex; flex-wrap:wrap; gap:.4rem}
+.btn{font:inherit; font-size:.88rem; border:1px solid var(--rule); background:var(--surface); color:var(--ink); padding:.42rem .75rem; border-radius:6px; cursor:pointer; line-height:1.2}
+.btn:hover{border-color:var(--ink-3)}
+.btn.primary{background:var(--ink); color:var(--surface); border-color:var(--ink); font-weight:700; min-width:5.2rem}
+.btn:disabled{opacity:.45; cursor:not-allowed}
+.btn.shock{width:100%; text-align:left; display:flex; justify-content:space-between; gap:.5rem}
+.btn.shock .eff{color:var(--ink-3); font-size:.8rem}
+.shocks{display:grid; gap:.35rem}
+select{font:inherit; font-size:.88rem; border:1px solid var(--rule); background:var(--surface); color:var(--ink); border-radius:6px; padding:.35rem .4rem}
+.lab-main{min-width:0}
+.status{font-family:var(--serif); font-size:1.05rem; line-height:1.5; background:var(--surface); border:1px solid var(--rule); border-left:3px solid var(--ink); border-radius:0 10px 10px 0; padding:.7rem 1rem; margin-bottom:.9rem; min-height:3.2em}
+.stats{display:grid; grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:.5rem; margin-bottom:.9rem}
+.stat{background:var(--surface); border:1px solid var(--rule); border-radius:8px; padding:.5rem .7rem}
+.stat .lbl{font-size:.78rem; color:var(--ink-2); line-height:1.25; display:flex; align-items:center; gap:.35rem}
+.stat .lbl i.key{display:inline-block; width:14px; height:3px; border-radius:2px; flex:none}
+.stat .val{font-size:1.15rem; font-weight:700; font-variant-numeric:tabular-nums}
+.stat .sub{font-size:.76rem; color:var(--ink-3); font-variant-numeric:tabular-nums}
+.panels{display:grid; grid-template-columns:repeat(auto-fit, minmax(330px, 1fr)); gap:.9rem}
+.panel{background:var(--surface); border:1px solid var(--rule); border-radius:10px; padding:.8rem .9rem .7rem; min-width:0}
+.panel.wide{grid-column:1 / -1}
+.panel h4{font-size:1.05rem; margin-bottom:.1rem}
+.panel .cap{font-size:.84rem; color:var(--ink-2); margin-bottom:.4rem; line-height:1.4}
+.chart{position:relative; width:100%}
+.chart canvas{display:block; width:100%; touch-action:pan-y}
+.legend{display:flex; flex-wrap:wrap; gap:.3rem 1rem; font-size:.82rem; color:var(--ink-2); margin-top:.35rem}
+.legend span{display:inline-flex; align-items:center; gap:.4rem}
+.legend i{display:inline-block; width:16px; height:2px; border-radius:1px}
+.legend i.dash{background:repeating-linear-gradient(90deg, var(--ink-2) 0 5px, transparent 5px 8px) !important; height:2px}
+.tip{position:absolute; pointer-events:none; background:var(--surface); border:1px solid var(--rule); border-radius:8px; padding:.45rem .6rem; font-size:.8rem; box-shadow:0 4px 16px rgba(0,0,0,.12); display:none; z-index:5; min-width:150px; white-space:nowrap}
+.tip .tt{color:var(--ink-2); margin-bottom:.2rem}
+.tip .row{display:flex; align-items:center; gap:.45rem}
+.tip .row b{font-variant-numeric:tabular-nums; min-width:3.4em}
+.tip .row i{display:inline-block; width:12px; height:2px; border-radius:1px; flex:none}
+.tip .row span{color:var(--ink-2)}
+details.numbers{margin-top:.9rem; background:var(--surface); border:1px solid var(--rule); border-radius:10px; padding:.55rem .9rem}
+details.numbers summary{cursor:pointer; font-weight:700; font-size:.92rem}
+details.numbers .tbl-wrap{border:0; margin:.5rem 0 0; max-height:320px; overflow:auto}
+.hintline{font-size:.82rem; color:var(--ink-2); margin-top:.5rem}
+
+/* ---------- Games ---------- */
+.sort-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(250px,1fr)); gap:.7rem; margin-top:.8rem}
+.card{background:var(--surface); border:1px solid var(--rule); border-radius:10px; padding:.8rem .9rem}
+.card .name{font-weight:700; margin-bottom:.45rem}
+.card .name .m{font-weight:400; color:var(--ink-2); margin-left:.3em}
+.card .btns .btn{flex:1}
+.card.right{border-color:var(--good)}
+.card.wrong{border-color:var(--bad)}
+.verdict{font-size:.85rem; margin-top:.5rem; line-height:1.4}
+.verdict b{display:inline}
+.right .verdict b{color:var(--good)}
+.wrong .verdict b{color:var(--bad)}
+.scoreline{display:flex; align-items:center; gap:1rem; flex-wrap:wrap; font-weight:700}
+.quiz-q{background:var(--surface); border:1px solid var(--rule); border-radius:10px; padding:1rem 1.15rem; margin-bottom:.8rem}
+.quiz-q .q{font-family:var(--serif); font-size:1.1rem; margin-bottom:.6rem}
+.quiz-q .q b{font-family:var(--sans); color:var(--ink-3); font-size:.9rem; margin-right:.4rem}
+.opts{display:grid; gap:.4rem}
+.opt{text-align:left; font:inherit; font-size:.95rem; padding:.55rem .8rem; border:1px solid var(--rule); border-radius:8px; background:var(--surface); color:var(--ink); cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--ink-3)}
+.opt:disabled{cursor:default}
+.opt.correct{border-color:var(--good); box-shadow:inset 3px 0 0 var(--good)}
+.opt.incorrect{border-color:var(--bad); box-shadow:inset 3px 0 0 var(--bad)}
+.quiz-q .explain{font-size:.92rem; margin-top:.6rem; color:var(--ink-2); display:none}
+.quiz-q.done .explain{display:block}
+
+/* Lessons */
+.lessons{display:grid; grid-template-columns:repeat(auto-fit, minmax(300px,1fr)); gap:.9rem; margin:.8rem 0 1.4rem}
+.lesson{background:var(--surface); border:1px solid var(--rule); border-radius:10px; padding:1rem 1.15rem}
+.lesson h4{font-size:1.15rem; margin-bottom:.45rem}
+.lesson p{font-family:var(--serif); font-size:1rem; line-height:1.55}
+.lesson .tech{font-family:var(--sans); font-size:.88rem; color:var(--ink-2); border-top:1px solid var(--grid); padding-top:.5rem; margin-top:.5rem}
+
+.nextbar{display:flex; justify-content:space-between; gap:1rem; margin-top:2.4rem; padding-top:1.2rem; border-top:1px solid var(--rule)}
+.nextbar a{font-family:var(--serif); font-size:1.05rem; color:var(--ink); text-decoration:none; padding:.55rem .9rem; border:1px solid var(--rule); border-radius:8px; background:var(--surface)}
+.nextbar a:hover{border-color:var(--ink-3)}
+.nextbar a small{display:block; font-family:var(--sans); font-size:.78rem; color:var(--ink-3)}
+footer{font-size:.84rem; color:var(--ink-3); padding:1.5rem 2rem 2.5rem; max-width:1160px}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px){
+  .lab{grid-template-columns:1fr}
+  .lab-controls .ctl-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:0 1rem}
+}
+@media (max-width: 900px){
+  .shell{grid-template-columns:1fr}
+  .top{position:static}
+  nav.chapters{position:sticky; top:0; height:auto; border-right:0; border-bottom:1px solid var(--rule); padding:.5rem .75rem; background:var(--page); z-index:10}
+  nav.chapters ol{display:flex; gap:.25rem; overflow-x:auto; scrollbar-width:thin}
+  nav.chapters a{white-space:nowrap; grid-template-columns:auto auto; gap:.35rem}
+  nav.chapters .navnote{display:none}
+  main{padding:1.3rem 1rem 3rem}
+  .duo{grid-template-columns:1fr}
+  .brand span{display:none}
+}
+@media (max-width: 520px){
+  .panels{grid-template-columns:1fr}
+  .top-inner{padding:.55rem .8rem}
+  .seg button{padding:.3rem .5rem}
+}
+body.printing .chapter{display:block}
+@media print{
+  .top, nav.chapters, .lab-controls, .nextbar{display:none}
+  .chapter{display:block !important; page-break-after:always}
+  .shell{display:block}
+  .lab{grid-template-columns:1fr}
+}
+</style>
+<noscript><style>.chapter{display:block}</style></noscript>
+</head>
+<body class="mode-both">
+<noscript><p style="padding:1rem 2rem;font-weight:700">The interactive simulators need JavaScript. Please enable it to use the labs; the explanations below can still be read.</p></noscript>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand"><h1>The Solow Growth Lab</h1><span>An interactive guide to the Solow model of economic growth</span></div>
+    <div role="group" aria-label="Reading mode">
+      <span class="seg-label">Explain it</span>
+      <span class="seg" id="modeSeg">
+        <button type="button" data-mode="plain" aria-pressed="false">In plain words</button>
+        <button type="button" data-mode="both" aria-pressed="true">Both</button>
+        <button type="button" data-mode="tech" aria-pressed="false">Technically</button>
+      </span>
+    </div>
+    <button type="button" class="iconbtn" id="themeBtn">Dark theme</button>
+  </div>
+</header>
+
+<div class="shell">
+<nav class="chapters" aria-label="Chapters">
+  <ol>
+    <li><a href="#big-question"><span class="n">1</span><span>The big question</span></a></li>
+    <li><a href="#ingredients"><span class="n">2</span><span>Variables and parameters</span></a></li>
+    <li><a href="#steady-state"><span class="n">3</span><span>The steady state</span></a></li>
+    <li><a href="#population"><span class="n">4</span><span>Adding population growth</span></a></li>
+    <li><a href="#technology"><span class="n">5</span><span>Adding technological progress</span></a></li>
+    <li><a href="#golden-rule"><span class="n">6</span><span>The Golden Rule</span></a></li>
+    <li><a href="#balanced-growth"><span class="n">7</span><span>Growth in the steady state</span></a></li>
+    <li><a href="#implications"><span class="n">8</span><span>What the model implies</span></a></li>
+    <li><a href="#quiz"><span class="n">9</span><span>Check your understanding</span></a></li>
+    <li><a href="#formulas"><span class="n">&#8721;</span><span>Formula sheet</span></a></li>
+  </ol>
+  <p class="navnote">Use the switch at the top to read each idea in plain words, in technical form, or both side by side. Colours always mean the same thing: blue is output, aqua is investment, orange is break-even investment, yellow is consumption and green is capital.</p>
+</nav>
+
+<main id="main">
+
+<!-- ===================== 1 ===================== -->
+<section class="chapter" id="big-question" aria-labelledby="h-bq">
+  <header>
+    <p class="kicker">Chapter 1</p>
+    <h2 id="h-bq">Why are some countries so much richer than others?</h2>
+    <p class="lede">And why does income per person keep rising, decade after decade, in some countries but not in others? Robert Solow's 1956 model was the first clear answer, and it is still the starting point of every growth course.</p>
+  </header>
+
+  <div class="duo">
+    <div class="layer plain"><div class="tag">In plain words</div>
+      <div class="prose">
+        <p>The Solow model tells the story of a country with three simple ideas.</p>
+        <ul>
+          <li><strong>Tools make workers productive.</strong> A worker with a tractor, a computer or a factory produces far more than one with bare hands. Economists call all these tools <em>capital</em>.</li>
+          <li><strong>Capital comes from saving.</strong> Every year, part of what the country produces is not consumed but invested in new tools.</li>
+          <li><strong>Tools wear out, and new workers need tools too.</strong> So some investment is needed just to stand still.</li>
+        </ul>
+        <p>There is one twist that drives the whole story: <strong>each extra tool adds a little less than the one before</strong>. The first tractor on a farm is a revolution; the tenth adds very little. This is called <em>diminishing returns</em>, and it is why saving alone cannot make a country grow forever.</p>
+      </div>
+    </div>
+    <div class="layer tech"><div class="tag">In the model</div>
+      <div class="prose">
+        <p>Output is produced with capital <span class="m">K</span> and labour <span class="m">L</span> under constant returns to scale:</p>
+        <div class="eq"><span class="m">Y = F(K, L)</span> <span class="note">so per worker</span> <span class="m">y = f(k)</span>, &nbsp;<span class="m">y = Y/L, k = K/L</span></div>
+        <p>Throughout the lab we use the Cobb&#8211;Douglas form</p>
+        <div class="eq"><span class="m">y = A k<sup>&alpha;</sup></span>, &nbsp; <span class="m">0 &lt; &alpha; &lt; 1</span></div>
+        <p>The marginal product of capital is positive but falling:</p>
+        <div class="eq"><span class="m">MPK = f&prime;(k) = &alpha;A k<sup>&alpha;&minus;1</sup> &gt; 0</span>, &nbsp; <span class="m">f&Prime;(k) &lt; 0</span></div>
+        <p>In a closed economy without government, output is split into consumption and investment, <span class="m">y = c + i</span>, with a constant saving rate <span class="m">s</span>: <span class="m">i = s f(k)</span> and <span class="m">c = (1&minus;s) f(k)</span>.</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>See diminishing returns for yourself</h3>
+  <div class="lab" id="prodLab"></div>
+
+  <div class="try"><h4>Things to notice</h4>
+    <ol>
+      <li>Move capital per worker from 1 to 2, then from 15 to 16. The same one extra unit of capital adds far less output when a worker already has a lot.</li>
+      <li>Raise the capital share <span class="m">&alpha;</span>. The curve bends less, so diminishing returns set in more slowly.</li>
+      <li>Raise the productivity level <span class="m">A</span>. The whole curve shifts up: the same capital now produces more.</li>
+    </ol>
+  </div>
+  <div class="nextbar"><span></span><a href="#ingredients"><small>Next</small>Variables and parameters</a></div>
+</section>
+
+<!-- ===================== 2 ===================== -->
+<section class="chapter" id="ingredients" aria-labelledby="h-ing">
+  <header>
+    <p class="kicker">Chapter 2</p>
+    <h2 id="h-ing">What the model explains, and what it takes as given</h2>
+    <p class="lede">Every economic model separates the things it explains from the things it simply assumes. Getting this distinction right is the key to reading any model, not just Solow's.</p>
+  </header>
+
+  <div class="duo">
+    <div class="layer plain"><div class="tag">In plain words</div>
+      <div class="prose">
+        <p>Think of a model as a recipe.</p>
+        <p><strong>Exogenous variables</strong> are the ingredients you bring from outside. The recipe does not ask where the flour came from; it just uses it. In the Solow model, how much people save, how fast the population grows and how fast technology improves are all brought in from outside.</p>
+        <p><strong>Parameters</strong> are the fixed settings of the recipe, like the oven temperature. They describe how people behave and how technology works, and they stay constant unless we change them to run an experiment. In the Solow model every parameter is exogenous.</p>
+        <p><strong>Endogenous variables</strong> are the dish that comes out: the results the model is built to explain. Capital per worker, income per worker, consumption and their growth rates are all worked out by the model.</p>
+        <p>The test is simple: <em>does the model tell me what this number will be?</em> If yes, it is endogenous. If I have to tell the model, it is exogenous.</p>
+      </div>
+    </div>
+    <div class="layer tech"><div class="tag">In the model</div>
+      <div class="prose">
+        <p><strong>Exogenous (given from outside):</strong></p>
+        <ul>
+          <li>Parameters: <span class="m">s, &delta;, n, g, &alpha;, A</span></li>
+          <li>Initial conditions: <span class="m">K<sub>0</sub>, L<sub>0</sub>, E<sub>0</sub></span></li>
+          <li>Exogenous paths: <span class="m">L<sub>t</sub> = L<sub>0</sub>e<sup>nt</sup></span>, <span class="m">E<sub>t</sub> = E<sub>0</sub>e<sup>gt</sup></span></li>
+        </ul>
+        <p><strong>Endogenous (solved by the model):</strong> <span class="m">k<sub>t</sub>, y<sub>t</sub>, c<sub>t</sub>, i<sub>t</sub></span>, the aggregates <span class="m">K, Y, C, I</span>, factor prices <span class="m">r = MPK</span> and <span class="m">w = MPL</span>, the steady-state values <span class="m">k*, y*, c*</span> and all growth rates.</p>
+        <p>Two exogeneity assumptions define the Solow model and separate it from later models: the <strong>saving rate is fixed</strong> (in the Ramsey&#8211;Cass&#8211;Koopmans model households choose it optimally) and <strong>technology is fixed from outside</strong> (in the endogenous growth models of Romer and Lucas it results from investment in ideas and human capital).</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>The parameters you can change in this lab</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th scope="col">Symbol</th><th scope="col">Name</th><th scope="col">What it means</th><th scope="col">Typical value</th><th scope="col">If it rises, steady-state income per worker&hellip;</th></tr></thead>
+      <tbody>
+        <tr><td class="sym">s</td><td>Saving rate</td><td>Share of income saved and invested every year</td><td>10&ndash;40%</td><td>rises (a level effect; long-run growth is unchanged)</td></tr>
+        <tr><td class="sym">&delta;</td><td>Depreciation rate</td><td>Share of the capital stock that wears out every year</td><td>3&ndash;10%</td><td>falls</td></tr>
+        <tr><td class="sym">n</td><td>Population (labour force) growth</td><td>How fast the number of workers grows</td><td>0&ndash;3%</td><td>falls, because capital is spread over more workers</td></tr>
+        <tr><td class="sym">g</td><td>Rate of technological progress</td><td>How fast each worker becomes more productive through better knowledge</td><td>1&ndash;3%</td><td>grows faster for ever: <span class="m">Y/L</span> grows at <span class="m">g</span></td></tr>
+        <tr><td class="sym">&alpha;</td><td>Capital share</td><td>How strongly output responds to capital; also capital's share of national income</td><td>about 1/3</td><td>rises; diminishing returns set in more slowly</td></tr>
+        <tr><td class="sym">A</td><td>Productivity level (TFP)</td><td>Overall efficiency with which capital and labour are combined; a one-time level, unlike the growth rate <span class="m">g</span></td><td>set to 1</td><td>rises (a level effect)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>The endogenous variables</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th scope="col">Symbol</th><th scope="col">Name</th><th scope="col">How the model determines it</th></tr></thead>
+      <tbody>
+        <tr><td class="sym">k</td><td>Capital per worker (per effective worker once technology grows)</td><td>Accumulates: <span class="m">&Delta;k = s f(k) &minus; (&delta; + n + g)k</span></td></tr>
+        <tr><td class="sym">y</td><td>Output (income) per worker</td><td><span class="m">y = A k<sup>&alpha;</sup></span></td></tr>
+        <tr><td class="sym">i</td><td>Investment per worker</td><td><span class="m">i = s y</span></td></tr>
+        <tr><td class="sym">c</td><td>Consumption per worker</td><td><span class="m">c = (1 &minus; s) y</span></td></tr>
+        <tr><td class="sym">r, w</td><td>Real rental rate of capital, real wage</td><td><span class="m">r = MPK = &alpha;y/k</span>, &nbsp;<span class="m">w = MPL = (1&minus;&alpha;)Y/L</span></td></tr>
+        <tr><td class="sym">k*, y*, c*</td><td>Steady-state values</td><td>Where <span class="m">&Delta;k = 0</span>: <span class="m">s f(k*) = (&delta; + n + g)k*</span></td></tr>
+        <tr><td class="sym">g<sub>Y</sub>, g<sub>Y/L</sub></td><td>Growth rates of total output and output per worker</td><td>Change over the transition; in the steady state they equal <span class="m">n + g</span> and <span class="m">g</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Sorting game: endogenous or exogenous?</h3>
+  <p class="prose">Decide for each item whether the Solow model explains it (endogenous) or takes it as given (exogenous). You get an explanation after every choice.</p>
+  <div id="sortGame"></div>
+  <div class="nextbar"><a href="#big-question"><small>Previous</small>The big question</a><a href="#steady-state"><small>Next</small>The steady state</a></div>
+</section>
+
+<!-- ===================== 3 ===================== -->
+<section class="chapter" id="steady-state" aria-labelledby="h-ss">
+  <header>
+    <p class="kicker">Chapter 3</p>
+    <h2 id="h-ss">The steady state: where the economy comes to rest</h2>
+    <p class="lede">We start with the simplest version of the model: no population growth and no technological progress. Capital per worker changes only through investment and wear and tear.</p>
+  </header>
+
+  <div class="duo">
+    <div class="layer plain"><div class="tag">In plain words</div>
+      <div class="prose">
+        <p>Picture capital per worker as water in a bathtub.</p>
+        <p><strong>Investment is the tap.</strong> Every year it pours new machines and buildings into the tub.</p>
+        <p><strong>Depreciation is the drain.</strong> Every year some machines wear out and leave the tub. The more water in the tub, the faster it drains.</p>
+        <p>When the tub is nearly empty, the tap runs strongly compared with the small drain, so the level rises. As the level rises, the drain speeds up in step with the water, while the tap speeds up only a little, because of diminishing returns. Eventually the inflow exactly matches the outflow and the level stops changing.</p>
+        <p>That resting level is the <strong>steady state</strong>. It does not matter where you start: a poor economy builds up towards it, and an economy with too much capital runs down towards it.</p>
+      </div>
+    </div>
+    <div class="layer tech"><div class="tag">In the model</div>
+      <div class="prose">
+        <p>With <span class="m">n = g = 0</span>, capital per worker evolves as</p>
+        <div class="eq"><span class="m">&Delta;k = s f(k) &minus; &delta;k</span> <span class="note">investment minus depreciation</span></div>
+        <p>The steady state <span class="m">k*</span> is where <span class="m">&Delta;k = 0</span>:</p>
+        <div class="eq"><span class="m">s f(k*) = &delta;k*</span> &nbsp;&rArr;&nbsp; <span class="m">k* = </span><span class="m">(sA/&delta;)<sup>1/(1&minus;&alpha;)</sup></span></div>
+        <div class="eq"><span class="m">y* = A<sup>1/(1&minus;&alpha;)</sup>(s/&delta;)<sup>&alpha;/(1&minus;&alpha;)</sup></span>, &nbsp; <span class="m">c* = (1&minus;s)y*</span></div>
+        <p><strong>Stability.</strong> For <span class="m">k &lt; k*</span>, <span class="m">s f(k) &gt; &delta;k</span> so <span class="m">k</span> rises; for <span class="m">k &gt; k*</span> it falls. The steady state is globally stable for any <span class="m">k<sub>0</sub> &gt; 0</span>.</p>
+        <p><strong>Speed.</strong> Near <span class="m">k*</span> the gap closes at about <span class="m">&lambda; = (1&minus;&alpha;)(&delta;+n+g)</span> per year, so half the gap closes in <span class="m">ln 2 / &lambda;</span> years.</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>Run the basic model</h3>
+  <div class="lab" id="lab1"></div>
+
+  <div class="try"><h4>Experiments to try</h4>
+    <ol>
+      <li>Press <strong>Play</strong>. Watch the gap between the aqua investment curve and the orange depreciation line shrink as <span class="m">k</span> approaches <span class="m">k*</span>. In the bathtub, the tap and drain become equal.</li>
+      <li>Press <strong>Reset</strong>, set the starting point to 200% of the steady state and play again. Depreciation now exceeds investment, so capital runs down to the same <span class="m">k*</span>.</li>
+      <li>While the clock is running, press <strong>Saving rate rises by 10 points</strong>. The investment curve shifts up, <span class="m">k*</span> moves right, and the economy climbs to a higher steady state. The dashed line shows the path it would have taken without the change.</li>
+      <li>Press <strong>An earthquake destroys 40% of capital</strong>. Capital collapses, but the steady state does not change, so the economy grows quickly as it rebuilds and returns to where it was.</li>
+    </ol>
+  </div>
+  <div class="nextbar"><a href="#ingredients"><small>Previous</small>Variables and parameters</a><a href="#population"><small>Next</small>Adding population growth</a></div>
+</section>
+
+<!-- ===================== 4 ===================== -->
+<section class="chapter" id="population" aria-labelledby="h-pop">
+  <header>
+    <p class="kicker">Chapter 4</p>
+    <h2 id="h-pop">Adding population growth</h2>
+    <p class="lede">Now the number of workers grows every year at rate <span class="m">n</span>. New workers arrive without tools, so the economy has to invest just to keep capital per worker from falling.</p>
+  </header>
+
+  <div class="duo">
+    <div class="layer plain"><div class="tag">In plain words</div>
+      <div class="prose">
+        <p>Go back to the bathtub, but now add a second drain. Every year new workers join the labour force, and the existing stock of machines has to be shared among more people. Capital per worker leaks away even if no machine breaks.</p>
+        <p>So investment now has two jobs before it can raise capital per worker: replace worn-out machines, and equip the new workers. Together these are called <strong>break-even investment</strong>.</p>
+        <p>A faster-growing population means a bigger drain, so the water settles at a lower level. <strong>Countries with faster population growth end up with less capital and lower income per worker</strong>, other things equal.</p>
+        <p>In the steady state, capital per worker and income per worker stop changing, but the economy as a whole keeps growing, at the same speed as the population. The economy gets bigger, but people do not get richer.</p>
+      </div>
+    </div>
+    <div class="layer tech"><div class="tag">In the model</div>
+      <div class="prose">
+        <p>With <span class="m">k = K/L</span> and <span class="m">L</span> growing at rate <span class="m">n</span>:</p>
+        <div class="eq"><span class="m">&Delta;k = s f(k) &minus; (&delta; + n)k</span></div>
+        <p><span class="m">(&delta; + n)k</span> is break-even investment: <span class="m">&delta;k</span> replaces depreciated capital and <span class="m">nk</span> equips new workers (capital widening).</p>
+        <div class="eq"><span class="m">k* = (sA/(&delta;+n))<sup>1/(1&minus;&alpha;)</sup></span>, &nbsp; <span class="m">&part;k*/&part;n &lt; 0</span></div>
+        <p>In the steady state <span class="m">k</span> and <span class="m">y</span> are constant, so <span class="m">K = kL</span> and <span class="m">Y = yL</span> both grow at rate <span class="m">n</span>.</p>
+        <p>The prediction that higher <span class="m">n</span> lowers income per worker is broadly consistent with cross-country data (Mankiw, Romer and Weil, 1992).</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>Run the model with population growth</h3>
+  <div class="lab" id="lab2"></div>
+
+  <div class="try"><h4>Experiments to try</h4>
+    <ol>
+      <li>Drag population growth <span class="m">n</span> from 0% to 3% before pressing Play. The break-even line gets steeper and <span class="m">k*</span> moves left.</li>
+      <li>Play to the steady state and look at the growth chart: output per worker stops growing, but total output keeps growing at exactly <span class="m">n</span>.</li>
+      <li>While running, press <strong>Population growth rises by 1 point</strong>. Income per worker falls to a new, lower steady state.</li>
+    </ol>
+  </div>
+  <div class="nextbar"><a href="#steady-state"><small>Previous</small>The steady state</a><a href="#technology"><small>Next</small>Adding technological progress</a></div>
+</section>
+
+<!-- ===================== 5 ===================== -->
+<section class="chapter" id="technology" aria-labelledby="h-tech">
+  <header>
+    <p class="kicker">Chapter 5</p>
+    <h2 id="h-tech">Adding technological progress</h2>
+    <p class="lede">So far, income per worker eventually stops growing. Yet in many countries it has grown for two centuries. Solow's answer is technological progress, and it is the most important result in the model.</p>
+  </header>
+
+  <div class="duo">
+    <div class="layer plain"><div class="tag">In plain words</div>
+      <div class="prose">
+        <p>Over time, workers get better at their jobs. Better knowledge, methods and organisation let the same person produce more each year. Solow captures this by saying each worker counts as more and more <strong>effective workers</strong>. If technology improves 2% a year, a worker today does the work of 1.02 workers from last year.</p>
+        <p>If we measure capital and output <em>per effective worker</em>, the model looks just as before, with a third drain: investment must also keep pace with the rising efficiency of workers.</p>
+        <p>In the steady state, capital and output per effective worker are constant. But since each worker becomes more effective every year, <strong>output per actual worker keeps growing at the rate of technological progress</strong>.</p>
+        <p>This is the model's big message: <strong>saving can raise living standards to a higher level, but only technological progress can keep them rising for ever.</strong></p>
+      </div>
+    </div>
+    <div class="layer tech"><div class="tag">In the model</div>
+      <div class="prose">
+        <p>Labour-augmenting (Harrod-neutral) technology <span class="m">E</span> grows at rate <span class="m">g</span>:</p>
+        <div class="eq"><span class="m">Y = A K<sup>&alpha;</sup>(EL)<sup>1&minus;&alpha;</sup></span>, &nbsp; <span class="m">k = K/(EL)</span>, &nbsp; <span class="m">y = Y/(EL) = A k<sup>&alpha;</sup></span></div>
+        <div class="eq"><span class="m">&Delta;k = s f(k) &minus; (&delta; + n + g)k</span></div>
+        <div class="eq"><span class="m">k* = (sA/(&delta;+n+g))<sup>1/(1&minus;&alpha;)</sup></span></div>
+        <p>On the balanced growth path <span class="m">k, y</span> are constant, so <span class="m">Y/L = yE</span> grows at <span class="m">g</span> and <span class="m">Y = yEL</span> grows at <span class="m">n + g</span>.</p>
+        <p>Note the difference between <span class="m">A</span> and <span class="m">g</span> in this lab: a rise in the level <span class="m">A</span> shifts the path of income up once (a level effect); a rise in the rate <span class="m">g</span> raises long-run growth for ever (a growth effect).</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>Run the model with technological progress</h3>
+  <div class="lab" id="lab3"></div>
+
+  <div class="try"><h4>Experiments to try</h4>
+    <ol>
+      <li>Play until the economy settles. In the growth chart, capital per effective worker stops growing, output per worker grows at <span class="m">g</span>, and total output grows at <span class="m">n + g</span>.</li>
+      <li>While running, press <strong>Faster technological progress</strong>. Capital per effective worker falls (the drain is bigger), yet output per worker now grows faster for ever.</li>
+      <li>Compare with <strong>Productivity level jumps 20%</strong>: income jumps once, but long-run growth returns to <span class="m">g</span>.</li>
+    </ol>
+  </div>
+  <div class="nextbar"><a href="#population"><small>Previous</small>Adding population growth</a><a href="#golden-rule"><small>Next</small>The Golden Rule</a></div>
+</section>
+
+<!-- ===================== 6 ===================== -->
+<section class="chapter" id="golden-rule" aria-labelledby="h-gold">
+  <header>
+    <p class="kicker">Chapter 6</p>
+    <h2 id="h-gold">The Golden Rule: how much should a country save?</h2>
+    <p class="lede">More saving means more capital and higher income. But people live on what they consume, not on what they save. Which saving rate gives the most consumption?</p>
+  </header>
+
+  <div class="duo">
+    <div class="layer plain"><div class="tag">In plain words</div>
+      <div class="prose">
+        <p>Think of a farmer deciding how much of each harvest to keep as seed. Keep too little seed, and next year's harvest is small. Keep almost all of it as seed, and there is a huge harvest but nothing left to eat. Somewhere in between is the amount of seed that leaves the most food on the table, year after year.</p>
+        <p>An economy faces the same choice. Save nothing, and there is no capital and little to consume. Save everything, and there is lots of capital but nothing to consume. The saving rate that gives the <strong>highest steady-state consumption per worker</strong> is called the <strong>Golden Rule</strong> (Edmund Phelps, 1961).</p>
+        <p><strong>If a country has too little capital</strong>, reaching the Golden Rule means consuming less today to consume more later. Today's generation pays, future generations gain.</p>
+        <p><strong>If a country has too much capital</strong>, it can save less and consume more both today and for ever. Everyone gains. Economists call this situation <em>dynamically inefficient</em>.</p>
+      </div>
+    </div>
+    <div class="layer tech"><div class="tag">In the model</div>
+      <div class="prose">
+        <p>Steady-state consumption per effective worker:</p>
+        <div class="eq"><span class="m">c* = f(k*) &minus; (&delta; + n + g)k*</span></div>
+        <p>Maximise over <span class="m">k*</span>:</p>
+        <div class="eq"><span class="m">f&prime;(k<sub>gold</sub>) = &delta; + n + g</span> &nbsp;&hArr;&nbsp; <span class="m">MPK &minus; &delta; = n + g</span></div>
+        <p>The net marginal product of capital equals the growth rate of total output. In the diagram this is where the slope of <span class="m">f(k)</span> equals the slope of the break-even line, so the vertical gap between them is widest.</p>
+        <p>With Cobb&#8211;Douglas technology:</p>
+        <div class="eq"><span class="m">s<sub>gold</sub> = &alpha;</span>, &nbsp; <span class="m">k<sub>gold</sub> = (&alpha;A/(&delta;+n+g))<sup>1/(1&minus;&alpha;)</sup></span></div>
+        <p>Since <span class="m">&alpha;</span> is capital's share of income, the rule reads: <em>save exactly capital's share of income</em>. If <span class="m">k* &gt; k<sub>gold</sub></span> then <span class="m">MPK &lt; &delta;+n+g</span> and the economy is dynamically inefficient.</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>Find the Golden Rule</h3>
+  <div class="lab" id="goldLab"></div>
+
+  <div class="try"><h4>Experiments to try</h4>
+    <ol>
+      <li>Set the saving rate to 15% and press <strong>Move to the Golden Rule</strong>. Consumption falls at first, then climbs above its old level: the sacrifice pays off later.</li>
+      <li>Set the saving rate to 60% and press it again. Now consumption jumps up immediately and stays higher. Saving that much was simply wasteful.</li>
+      <li>Change <span class="m">&alpha;</span> and watch the peak of the consumption hill move: the Golden Rule saving rate always equals <span class="m">&alpha;</span>.</li>
+    </ol>
+  </div>
+  <div class="nextbar"><a href="#technology"><small>Previous</small>Adding technological progress</a><a href="#balanced-growth"><small>Next</small>Growth in the steady state</a></div>
+</section>
+
+<!-- ===================== 7 ===================== -->
+<section class="chapter" id="balanced-growth" aria-labelledby="h-bg">
+  <header>
+    <p class="kicker">Chapter 7</p>
+    <h2 id="h-bg">What growth means in the steady state</h2>
+    <p class="lede">"Steady state" does not mean the economy stands still. It means the economy grows in a balanced way: every key quantity grows at a constant rate and the ratios between them stop changing.</p>
+  </header>
+
+  <div class="duo">
+    <div class="layer plain"><div class="tag">In plain words</div>
+      <div class="prose">
+        <p>Think of a train cruising on a straight track. It is moving, but its speed is not changing. The Solow steady state is like that: the economy keeps growing, but at a constant speed.</p>
+        <p>In the steady state with population growth and technological progress:</p>
+        <ul>
+          <li>income per person rises at the speed of technological progress, <span class="m">g</span>;</li>
+          <li>the whole economy grows at population growth plus technological progress, <span class="m">n + g</span>;</li>
+          <li>the ratio of capital to output, the return on capital and the shares of income going to capital and workers stay constant;</li>
+          <li>wages rise in line with income per person.</li>
+        </ul>
+        <p><strong>Level effects and growth effects.</strong> A higher saving rate shifts the whole path of income per person upward: the economy grows faster for a while, then settles back to growing at <span class="m">g</span>. Only a change in <span class="m">g</span> changes the long-run growth rate.</p>
+      </div>
+    </div>
+    <div class="layer tech"><div class="tag">In the model</div>
+      <div class="prose">
+        <p>Because <span class="m">k</span> and <span class="m">y</span> are constant in the steady state, growth rates follow from the definitions <span class="m">Y/L = yE</span>, <span class="m">Y = yEL</span>, <span class="m">K = kEL</span>:</p>
+        <div class="eq"><span class="m">g<sub>Y/L</sub> = g<sub>y</sub> + g = g</span>, &nbsp; <span class="m">g<sub>Y</sub> = g<sub>y</sub> + g + n = n + g</span></div>
+        <p>During the transition, by Cobb&#8211;Douglas, <span class="m">g<sub>y</sub> = &alpha; g<sub>k</sub></span> with <span class="m">g<sub>k</sub> = s f(k)/k &minus; (&delta;+n+g)</span>. So output per worker grows faster than <span class="m">g</span> while <span class="m">k &lt; k*</span> and slower while <span class="m">k &gt; k*</span>.</p>
+        <p>This balanced growth path matches Kaldor's stylised facts: steady growth of output per worker, a roughly constant capital&#8211;output ratio, a stable return on capital and stable factor shares.</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>Steady-state growth rates at the current settings</h3>
+  <p class="prose">The last column follows the population growth and technological progress sliders in the simulator below.</p>
+  <div class="tbl-wrap"><table id="bgTable"><thead><tr><th scope="col">Variable</th><th scope="col">Symbol</th><th scope="col">Steady-state growth rate</th><th class="num">At current settings</th></tr></thead><tbody></tbody></table></div>
+
+  <div class="lab" id="lab4"></div>
+
+  <div class="try"><h4>Experiments to try</h4>
+    <ol>
+      <li>Play until the growth lines flatten. The bottom chart uses a ratio scale, so a constant growth rate looks like a straight line.</li>
+      <li>While running, press <strong>Saving rate rises by 10 points</strong>. Growth of output per worker jumps above <span class="m">g</span>, then falls back. On the ratio-scale chart the new path ends up parallel to the dashed old path but higher: a level effect.</li>
+      <li>Now press <strong>Faster technological progress</strong>. The path becomes permanently steeper: a growth effect.</li>
+    </ol>
+  </div>
+  <div class="nextbar"><a href="#golden-rule"><small>Previous</small>The Golden Rule</a><a href="#implications"><small>Next</small>What the model implies</a></div>
+</section>
+
+<!-- ===================== 8 ===================== -->
+<section class="chapter" id="implications" aria-labelledby="h-imp">
+  <header>
+    <p class="kicker">Chapter 8</p>
+    <h2 id="h-imp">What the model implies, and what it leaves out</h2>
+    <p class="lede">The Solow model is simple, but its predictions about saving, population, technology and convergence shape how economists think about development policy.</p>
+  </header>
+
+  <h3>Six lessons from the model</h3>
+  <div class="lessons">
+    <div class="lesson"><h4>Saving changes levels, not long-run growth</h4>
+      <p class="plain">A country that saves more becomes richer, and grows faster for a while on the way. But once it reaches its new steady state, it grows at the same speed as before.</p>
+      <p class="tech">Higher <span class="m">s</span> raises <span class="m">k*</span> and <span class="m">y*</span>; <span class="m">g<sub>Y/L</sub></span> rises only during the transition and returns to <span class="m">g</span>.</p></div>
+    <div class="lesson"><h4>Fast population growth lowers income per worker</h4>
+      <p class="plain">When the workforce grows quickly, capital has to be spread thinly over more people, so each worker has fewer tools.</p>
+      <p class="tech"><span class="m">&part;k*/&part;n &lt; 0</span>, <span class="m">&part;y*/&part;n &lt; 0</span>: capital dilution raises break-even investment.</p></div>
+    <div class="lesson"><h4>Only technology sustains rising living standards</h4>
+      <p class="plain">Piling up machines runs into diminishing returns. Lasting improvement in living standards needs workers to become more productive through better knowledge and methods.</p>
+      <p class="tech">On the balanced growth path <span class="m">g<sub>Y/L</sub> = g</span>, independent of <span class="m">s, n, &delta;</span>.</p></div>
+    <div class="lesson"><h4>Poorer countries can catch up, under conditions</h4>
+      <p class="plain">A country far below its own steady state grows fast. Two countries with the same saving, population growth and technology end up equally rich, whatever their starting points. Countries with different fundamentals do not.</p>
+      <p class="tech">Conditional convergence: growth depends on the distance <span class="m">ln y* &minus; ln y</span>; absolute convergence holds only when <span class="m">s, n, &delta;, g, A</span> are equal.</p></div>
+    <div class="lesson"><h4>More saving is not always better</h4>
+      <p class="plain">Beyond the Golden Rule, extra saving lowers consumption for ever. The best saving rate maximises what people can consume, not what they produce.</p>
+      <p class="tech"><span class="m">s<sub>gold</sub> = &alpha;</span>; if <span class="m">s &gt; &alpha;</span> the economy is dynamically inefficient.</p></div>
+    <div class="lesson"><h4>What the model leaves out</h4>
+      <p class="plain">The model does not explain why some countries save more, or where new technology comes from: it treats both as falling from the sky. It also ignores education, institutions and government.</p>
+      <p class="tech">Extensions: human capital (Mankiw, Romer and Weil, 1992), optimal saving (Ramsey&#8211;Cass&#8211;Koopmans), endogenous technology (Romer, 1990; Lucas, 1988). Growth accounting measures <span class="m">g</span> as the Solow residual.</p></div>
+  </div>
+
+  <h3>Convergence race: can a poor country catch up?</h3>
+  <p class="prose">Two countries share the same technology, depreciation and capital share. You choose their saving rates, population growth and how far each starts below its own steady state.</p>
+  <div class="lab" id="convLab"></div>
+
+  <h3>Policy lab: run any experiment</h3>
+  <p class="prose">Choose a version of the model and test your own policy ideas. Any slider moved while the clock is running acts as a shock at that year.</p>
+  <div class="lab" id="lab5"></div>
+
+  <div class="try"><h4>Discussion questions</h4>
+    <ol>
+      <li>Find your own country's national saving rate and population growth rate (for example in the World Bank's World Development Indicators). Enter them in the policy lab and compare with a fast-growing East Asian economy. What gap in income per worker does the Solow model predict?</li>
+      <li>If the saving rate rose by 10 points, how much faster would income grow, and for how long? Use the growth chart to answer.</li>
+      <li>Is your country likely to be above or below its Golden Rule capital stock? What would you need to measure to find out?</li>
+      <li>Which real-world facts can the Solow model not explain? What does that suggest about the role of education, institutions and innovation policy?</li>
+    </ol>
+  </div>
+  <div class="nextbar"><a href="#balanced-growth"><small>Previous</small>Growth in the steady state</a><a href="#quiz"><small>Next</small>Check your understanding</a></div>
+</section>
+
+<!-- ===================== 9 ===================== -->
+<section class="chapter" id="quiz" aria-labelledby="h-quiz">
+  <header>
+    <p class="kicker">Chapter 9</p>
+    <h2 id="h-quiz">Check your understanding</h2>
+    <p class="lede">Twelve questions covering the whole model. Each answer comes with an explanation.</p>
+  </header>
+  <div class="scoreline" style="margin-bottom:1rem"><span id="quizScore">Score: 0 of 0 answered</span><button class="btn" type="button" id="quizReset">Start again</button></div>
+  <div id="quizBox"></div>
+  <div class="nextbar"><a href="#implications"><small>Previous</small>What the model implies</a><a href="#formulas"><small>Next</small>Formula sheet</a></div>
+</section>
+
+<!-- ===================== Formulas ===================== -->
+<section class="chapter" id="formulas" aria-labelledby="h-f">
+  <header>
+    <p class="kicker">Reference</p>
+    <h2 id="h-f">Formula sheet</h2>
+    <p class="lede">The whole model on one page, with Cobb&#8211;Douglas technology <span class="m">y = A k<sup>&alpha;</sup></span>.</p>
+  </header>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th scope="col">Item</th><th scope="col">Basic model</th><th scope="col">With population growth</th><th scope="col">With population growth and technology</th></tr></thead>
+      <tbody>
+        <tr><td>Capital measured per</td><td>worker, <span class="m">K/L</span></td><td>worker, <span class="m">K/L</span></td><td>effective worker, <span class="m">K/(EL)</span></td></tr>
+        <tr><td>Law of motion</td><td class="m">&Delta;k = s f(k) &minus; &delta;k</td><td class="m">&Delta;k = s f(k) &minus; (&delta;+n)k</td><td class="m">&Delta;k = s f(k) &minus; (&delta;+n+g)k</td></tr>
+        <tr><td>Steady-state capital</td><td class="m">(sA/&delta;)<sup>1/(1&minus;&alpha;)</sup></td><td class="m">(sA/(&delta;+n))<sup>1/(1&minus;&alpha;)</sup></td><td class="m">(sA/(&delta;+n+g))<sup>1/(1&minus;&alpha;)</sup></td></tr>
+        <tr><td>Steady-state output</td><td class="m">A<sup>1/(1&minus;&alpha;)</sup>(s/&delta;)<sup>&alpha;/(1&minus;&alpha;)</sup></td><td class="m">A<sup>1/(1&minus;&alpha;)</sup>(s/(&delta;+n))<sup>&alpha;/(1&minus;&alpha;)</sup></td><td class="m">A<sup>1/(1&minus;&alpha;)</sup>(s/(&delta;+n+g))<sup>&alpha;/(1&minus;&alpha;)</sup></td></tr>
+        <tr><td>Steady-state consumption</td><td colspan="3" class="m">c* = (1&minus;s)y*</td></tr>
+        <tr><td>Golden Rule condition</td><td class="m">MPK = &delta;</td><td class="m">MPK = &delta; + n</td><td class="m">MPK = &delta; + n + g</td></tr>
+        <tr><td>Golden Rule saving rate</td><td colspan="3" class="m">s<sub>gold</sub> = &alpha;</td></tr>
+        <tr><td>Growth of <span class="m">Y/L</span> in steady state</td><td>0</td><td>0</td><td class="m">g</td></tr>
+        <tr><td>Growth of <span class="m">Y</span> in steady state</td><td>0</td><td class="m">n</td><td class="m">n + g</td></tr>
+        <tr><td>Speed of convergence</td><td class="m">(1&minus;&alpha;)&delta;</td><td class="m">(1&minus;&alpha;)(&delta;+n)</td><td class="m">(1&minus;&alpha;)(&delta;+n+g)</td></tr>
+        <tr><td>Factor prices</td><td colspan="3"><span class="m">r = MPK = &alpha;A k<sup>&alpha;&minus;1</sup></span> (constant in steady state); <span class="m">w = (1&minus;&alpha;)Y/L</span> (grows at <span class="m">g</span>)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose"><p><strong>Notation.</strong> <span class="m">s</span> saving rate, <span class="m">&delta;</span> depreciation rate, <span class="m">n</span> population growth, <span class="m">g</span> labour-augmenting technological progress, <span class="m">&alpha;</span> capital share, <span class="m">A</span> productivity level, <span class="m">E</span> efficiency of labour. The lab uses annual rates and the textbook approximation <span class="m">&Delta;k = s f(k) &minus; (&delta;+n+g)k</span>, solved in steps of a quarter of a year.</p>
+  <p><strong>Further reading.</strong> Solow, R. (1956) "A contribution to the theory of economic growth", <em>Quarterly Journal of Economics</em>; Swan, T. (1956) "Economic growth and capital accumulation", <em>Economic Record</em>; Mankiw, Romer and Weil (1992) "A contribution to the empirics of economic growth", <em>QJE</em>; Mankiw, <em>Macroeconomics</em>, chapters on economic growth.</p></div>
+  <div class="nextbar"><a href="#quiz"><small>Previous</small>Check your understanding</a><a href="#big-question"><small>Back to the start</small>The big question</a></div>
+</section>
+
+</main>
+</div>
+<footer>The Solow Growth Lab. A teaching simulator for the Solow&#8211;Swan model. All numbers are model outputs from the parameters you choose, not data for any real country.</footer>
+<script>
+(function(){
+'use strict';
+
+/* =========================================================
+   Helpers
+   ========================================================= */
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+function el(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  if (attrs) for (const [k,v] of Object.entries(attrs)){
+    if (v == null) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k === 'html') e.innerHTML = v;          // only used with static, authored markup
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  for (const kid of kids){ if (kid == null) continue; e.append(kid.nodeType ? kid : document.createTextNode(String(kid))); }
+  return e;
+}
+let UID = 0; const uid = () => 'u' + (++UID);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const pctT = v => (+(v*100).toFixed(2)) + '%';
+// Numbers adapt to their size: 0.00046, 0.35, 2.21, 11.0, 552, 22,405, 2.2 million
+function fmtNum(v, d){
+  if (!isFinite(v)) return '–';
+  const a = Math.abs(v);
+  if (a === 0) return d != null ? (0).toFixed(d) : '0';
+  if (a >= 1e7) return (v/1e6).toFixed(1) + ' million';
+  if (a >= 1000) return Math.round(v).toLocaleString('en-US');
+  if (a >= 100) return v.toFixed(0);
+  if (a >= 10) return v.toFixed(1);
+  const dd = d != null ? d : 2;
+  if (a >= Math.pow(10, -dd)) return v.toFixed(dd);
+  if (a < 1e-6) return '0';
+  return v.toFixed(Math.min(12, 1 - Math.floor(Math.log10(a))));   // two significant digits, no exponent
+}
+function fmtTick(v){
+  const a = Math.abs(v);
+  if (a >= 1e6) return +(v/1e6).toPrecision(3) + 'M';
+  if (a >= 1e4) return +(v/1e3).toPrecision(3) + 'k';
+  if (a >= 1000) return v.toLocaleString('en-US', {maximumFractionDigits:0});
+  if (a > 0 && a < 0.01) return String(+v.toPrecision(3));
+  return String(+v.toFixed(4));
+}
+const signed = (v,d) => { const s = fmtNum(Math.abs(v), d); return /^0(\.0+)?$/.test(s) ? s : (v > 0 ? '+' : v < 0 ? '−' : '') + s; };
+const pctS = (v,d=1) => (v > 0.00005 ? '+' : v < -0.00005 ? '−' : '') + Math.abs(v*100).toFixed(d) + '%';
+const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SANS = '"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif';
+const SERIF = '"Source Serif 4", Georgia, serif';
+
+function niceStep(span, n){
+  const raw = span / Math.max(1,n);
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const e = raw / mag;
+  return (e >= 7.5 ? 10 : e >= 3.5 ? 5 : e >= 1.5 ? 2 : 1) * mag;
+}
+function niceTicks(a, b, n=5){
+  if (!(b > a)) return [a];
+  const st = niceStep(b - a, n), out = [];
+  for (let v = Math.ceil(a/st - 1e-9)*st; v <= b + st*1e-6; v += st) out.push(+v.toFixed(10));
+  return out;
+}
+function niceCeil(v){
+  if (!(v > 0)) return 1;
+  const mag = Math.pow(10, Math.floor(Math.log10(v)));
+  for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m*mag >= v - 1e-12) return m*mag;
+  return 10*mag;
+}
+function logTicks(a, b){
+  const out = [];
+  for (const set of [[1,2,5],[1,1.5,2,3,5,7],[1,1.2,1.4,1.6,1.8,2,2.5,3,4,5,6,8]]){
+    out.length = 0;
+    for (let e = Math.floor(Math.log10(a)) - 1; e <= Math.ceil(Math.log10(b)); e++)
+      for (const m of set){ const v = m*Math.pow(10,e); if (v >= a*0.999 && v <= b*1.001) out.push(+v.toPrecision(6)); }
+    if (out.length >= 3) break;
+  }
+  return out.slice();
+}
+
+/* =========================================================
+   Theme colours (read from CSS so light/dark stay in one place)
+   ========================================================= */
+const C = {};
+function readTheme(){
+  const cs = getComputedStyle(document.documentElement);
+  const map = {ink:'--ink', ink2:'--ink-2', ink3:'--ink-3', rule:'--rule', grid:'--grid', surface:'--surface', surface2:'--surface-2',
+    output:'--c-output', invest:'--c-invest', be:'--c-breakeven', cons:'--c-cons', capital:'--c-capital', total:'--c-total',
+    A:'--c-countryA', B:'--c-countryB'};
+  for (const k in map) C[k] = cs.getPropertyValue(map[k]).trim();
+}
+
+/* =========================================================
+   Plot: a small canvas chart with crosshair + tooltip
+   ========================================================= */
+const PLOTS = new Set();
+class Plot{
+  constructor(host, {height=280, margin={}, render, hover=true, yLog=false, label=''}={}){
+    this.host = host; host.classList.add('chart');
+    this.cv = el('canvas', {role:'img', 'aria-label': label, tabindex: hover ? '0' : null});
+    this.tip = el('div', {class:'tip', 'aria-hidden':'true'});
+    host.append(this.cv, this.tip);
+    this.H = height; this.m = Object.assign({l:54, r:18, t:28, b:40}, margin); this.baseL = this.m.l;
+    this.render = render; this.yLog = yLog; this.hx = null; this.d = {x0:0,x1:1,y0:0,y1:1};
+    this.ctx = this.cv.getContext('2d'); this.W = 0; this.dpr = 1;
+    this.cv.style.height = this.H + 'px';
+    if (window.ResizeObserver) new ResizeObserver(() => this.resize()).observe(host);
+    else window.addEventListener('resize', () => this.resize());
+    if (hover){
+      this.cv.addEventListener('pointermove', e => {
+        const r = this.cv.getBoundingClientRect(), px = e.clientX - r.left;
+        if (px < this.m.l - 8 || px > this.W - this.m.r + 8){ if (this.hx != null){ this.hx = null; this.draw(); } return; }
+        this.hx = clamp(this.ix(px), this.d.x0, this.d.x1); this.draw();
+      });
+      this.cv.addEventListener('pointerleave', () => { this.hx = null; this.draw(); });
+      this.cv.addEventListener('keydown', e => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
+          e.preventDefault();
+          const st = (this.d.x1 - this.d.x0)/60;
+          if (this.hx == null) this.hx = (this.d.x0 + this.d.x1)/2;
+          this.hx = clamp(this.hx + (e.key === 'ArrowRight' ? st : -st), this.d.x0, this.d.x1); this.draw();
+        } else if (e.key === 'Escape'){ this.hx = null; this.draw(); }
+      });
+      this.cv.addEventListener('blur', () => { this.hx = null; this.draw(); });
+    }
+    PLOTS.add(this);
+  }
+  resize(){
+    const w = this.host.clientWidth; if (!w) return;
+    const dpr = window.devicePixelRatio || 1;
+    this.W = w; this.dpr = dpr;
+    this.cv.width = Math.round(w*dpr); this.cv.height = Math.round(this.H*dpr);
+    this.draw();
+  }
+  get pw(){ return this.W - this.m.l - this.m.r; }
+  get ph(){ return this.H - this.m.t - this.m.b; }
+  dom(x0,x1,y0,y1){ this.d = {x0,x1,y0,y1}; }
+  X(v){ return this.m.l + (v - this.d.x0)/(this.d.x1 - this.d.x0)*this.pw; }
+  Y(v){
+    let a = this.d.y0, b = this.d.y1;
+    if (this.yLog){ v = Math.log(Math.max(v,1e-12)); a = Math.log(a); b = Math.log(b); }
+    return this.m.t + this.ph - (v - a)/(b - a)*this.ph;
+  }
+  ix(px){ return this.d.x0 + (px - this.m.l)/this.pw*(this.d.x1 - this.d.x0); }
+  visible(){ return this.W > 0 && this.host.offsetParent !== null; }
+  draw(){
+    if (!this.W || !this.visible()) return;
+    const c = this.ctx;
+    c.setTransform(this.dpr,0,0,this.dpr,0,0);
+    c.clearRect(0,0,this.W,this.H);
+    this._tip = false;
+    this.render(this, c);
+    if (!this._tip) this.tip.style.display = 'none';
+  }
+  axes({xlabel, ylabel, xfmt=fmtTick, yfmt=fmtTick, xn=6, yn=5, zero=false}={}){
+    const c = this.ctx, {x0,x1,y0,y1} = this.d;
+    c.save();
+    c.font = '12px ' + SANS; c.lineWidth = 1;
+    const yt = this.yLog ? logTicks(y0,y1) : niceTicks(y0,y1,yn);
+    let wmax = 0; for (const v of yt) wmax = Math.max(wmax, c.measureText(yfmt(v)).width);
+    this.m.l = Math.max(this.baseL, Math.ceil(wmax) + 14);
+    c.textAlign = 'right'; c.textBaseline = 'middle';
+    for (const v of yt){
+      const y = Math.round(this.Y(v)) + .5;
+      c.strokeStyle = C.grid; c.beginPath(); c.moveTo(this.m.l, y); c.lineTo(this.W - this.m.r, y); c.stroke();
+      c.fillStyle = C.ink3; c.fillText(yfmt(v), this.m.l - 7, y);
+    }
+    let nx = Math.max(2, Math.min(xn, Math.floor(this.pw/70))), xt = niceTicks(x0, x1, nx);
+    for (let guard = 0; guard < 6; guard++){
+      let w = 0; for (const v of xt) w = Math.max(w, c.measureText(xfmt(v)).width);
+      if (xt.length < 3 || (this.pw/(xt.length)) > w + 14) break;
+      nx = Math.max(2, nx - 1); xt = niceTicks(x0, x1, nx);
+    }
+    c.textAlign = 'center'; c.textBaseline = 'top'; c.fillStyle = C.ink3;
+    for (const v of xt){ const x = Math.round(this.X(v)) + .5; c.fillText(xfmt(v), x, this.H - this.m.b + 6); }
+    c.strokeStyle = C.ink3; c.beginPath();
+    c.moveTo(this.m.l + .5, this.m.t - 4); c.lineTo(this.m.l + .5, this.H - this.m.b + .5); c.lineTo(this.W - this.m.r, this.H - this.m.b + .5); c.stroke();
+    if (zero && y0 < 0 && y1 > 0){ const y = Math.round(this.Y(0)) + .5; c.beginPath(); c.moveTo(this.m.l, y); c.lineTo(this.W - this.m.r, y); c.stroke(); }
+    c.fillStyle = C.ink2; c.font = '12.5px ' + SANS;
+    if (xlabel){ c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillText(xlabel, this.W - this.m.r, this.H - 1); }
+    if (ylabel){ c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(ylabel, 4, 3); }
+    c.restore();
+  }
+  clip(){ const c = this.ctx; c.save(); c.beginPath(); c.rect(this.m.l, this.m.t - 6, this.pw + 2, this.ph + 6); c.clip(); }
+  unclip(){ this.ctx.restore(); }
+  line(pts, color, {w=2, dash=null, alpha=1}={}){
+    const c = this.ctx; c.save(); c.globalAlpha = alpha; c.strokeStyle = color; c.lineWidth = w; c.lineJoin = 'round'; c.lineCap = 'round';
+    if (dash) c.setLineDash(dash);
+    c.beginPath(); let on = false;
+    for (const p of pts){ const x = p[0], y = p[1]; if (!isFinite(y)){ on = false; continue; } const X = this.X(x), Y = this.Y(y); if (!on){ c.moveTo(X,Y); on = true; } else c.lineTo(X,Y); }
+    c.stroke(); c.restore();
+  }
+  fn(f, color, opt={}, from=this.d.x0, to=this.d.x1, n=180){
+    const pts = []; for (let j=0;j<=n;j++){ const x = from + (to-from)*j/n; pts.push([x, f(x)]); }
+    this.line(pts, color, opt);
+  }
+  dot(x, y, color, r=4.5){
+    const c = this.ctx, X = this.X(x), Y = this.Y(y);
+    c.beginPath(); c.arc(X,Y,r+2,0,Math.PI*2); c.fillStyle = C.surface; c.fill();
+    c.beginPath(); c.arc(X,Y,r,0,Math.PI*2); c.fillStyle = color; c.fill();
+  }
+  ref(axis, v, label, {color, side='end', below=false}={}){
+    const c = this.ctx; color = color || C.ink2;
+    c.save(); c.strokeStyle = color; c.lineWidth = 1.5; c.setLineDash([6,4]); c.beginPath();
+    c.font = '12px ' + SANS; c.fillStyle = C.ink2;
+    if (axis === 'y'){
+      const y = this.Y(v); if (y < this.m.t - 1 || y > this.H - this.m.b + 1){ c.restore(); return; }
+      c.moveTo(this.m.l, y); c.lineTo(this.W - this.m.r, y); c.stroke();
+      if (below && y + 18 > this.H - this.m.b) below = false;
+      if (label){ c.setLineDash([]); c.textBaseline = below ? 'top' : 'bottom'; c.textAlign = side === 'start' ? 'left' : 'right';
+        this.halo(label, side === 'start' ? this.m.l + 4 : this.W - this.m.r - 2, below ? y + 4 : y - 3); }
+    } else {
+      const x = this.X(v); if (x < this.m.l - 1 || x > this.W - this.m.r + 1){ c.restore(); return; }
+      c.moveTo(x, this.m.t); c.lineTo(x, this.H - this.m.b); c.stroke();
+      if (label){ c.setLineDash([]); c.textBaseline = 'top'; c.textAlign = x > this.W - 90 ? 'right' : 'left';
+        this.halo(label, x + (x > this.W - 90 ? -4 : 4), this.m.t - 2); }
+    }
+    c.restore();
+  }
+  halo(text, x, y){ // text with a surface-coloured halo so it stays legible over lines
+    const c = this.ctx; c.save(); c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = C.surface; c.strokeText(text, x, y); c.restore(); c.fillText(text, x, y);
+  }
+  text(s, px, py, {color, font, align='left', base='middle'}={}){
+    const c = this.ctx; c.save(); c.font = font || ('12px ' + SANS); c.fillStyle = color || C.ink2; c.textAlign = align; c.textBaseline = base; this.halo(s, px, py); c.restore();
+  }
+  cross(x){
+    const c = this.ctx, X = Math.round(this.X(x)) + .5;
+    c.save(); c.strokeStyle = C.ink3; c.lineWidth = 1; c.beginPath(); c.moveTo(X, this.m.t); c.lineTo(X, this.H - this.m.b); c.stroke(); c.restore();
+  }
+  showTip(x, title, rows){
+    this._tip = true; const t = this.tip; t.textContent = '';
+    t.append(el('div', {class:'tt', text:title}));
+    for (const r of rows){
+      const row = el('div', {class:'row'});
+      const key = el('i'); key.style.background = r.color || 'transparent';
+      if (r.dash){ key.style.background = `repeating-linear-gradient(90deg, ${r.color} 0 4px, transparent 4px 7px)`; }
+      row.append(key, el('b', {text:r.value}), el('span', {text:r.label}));
+      t.append(row);
+    }
+    t.style.display = 'block';
+    const X = this.X(x), tw = t.offsetWidth;
+    let left = X + 14; if (left + tw > this.W - 4) left = X - 14 - tw; if (left < 0) left = 4;
+    t.style.left = left + 'px'; t.style.top = (this.m.t + 4) + 'px';
+  }
+  // right-edge direct labels with collision avoidance: items [{y(data), text, color}]
+  endLabels(items, xData, outside=false){
+    const c = this.ctx; c.save(); c.font = outside ? 'italic 13.5px ' + SERIF : '12.5px ' + SANS;
+    const top = this.m.t + 8, bot = this.H - this.m.b - 8;
+    const it = items.map(o => ({...o, py: clamp(this.Y(o.y), top, bot)})).sort((a,b)=>a.py-b.py);
+    for (let j=1;j<it.length;j++) if (it[j].py - it[j-1].py < 16) it[j].py = it[j-1].py + 16;
+    for (let j=it.length-1;j>=0;j--){ if (it[j].py > bot) it[j].py = bot; if (j>0 && it[j].py - it[j-1].py < 16) it[j-1].py = it[j].py - 16; }
+    for (const o of it){
+      const tw = c.measureText(o.text).width;
+      let x = outside ? this.W - this.m.r + 22 : (xData != null ? this.X(xData) : this.W - this.m.r) - tw - 4;
+      if (!outside) x = Math.max(this.m.l + 22, x);
+      c.strokeStyle = o.color; c.lineWidth = 2.5; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x - 18, o.py); c.lineTo(x - 6, o.py); c.stroke();
+      c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'middle'; this.halo(o.text, x, o.py);
+    }
+    c.restore();
+  }
+}
+
+/* =========================================================
+   The Solow model
+   ========================================================= */
+const M = {
+  f: (k,p) => p.A*Math.pow(k, p.a),
+  mpk: (k,p) => p.a*p.A*Math.pow(k, p.a - 1),
+  b: p => p.d + p.n + p.g,
+  kss: p => Math.pow(p.s*p.A/(p.d + p.n + p.g), 1/(1 - p.a)),
+  kgold: p => Math.pow(p.a*p.A/(p.d + p.n + p.g), 1/(1 - p.a)),
+};
+const effP = (p, model) => ({s:p.s, d:p.d, a:p.a, A:p.A, n: model >= 2 ? p.n : 0, g: model >= 3 ? p.g : 0});
+
+/* Integrate dk/dt = s f(k) - (d+n+g)k with a midpoint (RK2) step. */
+function point(t, k, lnE, lnL, P){
+  const y = M.f(k,P), b = M.b(P), inv = P.s*y, dk = inv - b*k, gk = dk/k, gy = P.a*gk;
+  return {t, k, y, c:y - inv, i:inv, be:b*k, dk, gk, gy, gYL:gy + P.g, gY:gy + P.g + P.n,
+          lnYL: Math.log(y) + lnE, lnY: Math.log(y) + lnE + lnL, lnE, lnL, P};
+}
+function simulate(state, P, i0, N, dt){
+  const out = []; let {k, lnE, lnL} = state; const b = M.b(P);
+  const F = x => P.s*P.A*Math.pow(x, P.a) - b*x;
+  for (let i=i0; i<=N; i++){
+    out.push(point(i*dt, k, lnE, lnL, P));
+    const kh = Math.max(1e-9, k + 0.5*dt*F(k));
+    k = Math.max(1e-9, k + dt*F(kh));
+    lnE += P.g*dt; lnL += P.n*dt;
+  }
+  return out;
+}
+
+const PDEF = {
+  s:{sym:'s', name:'Saving rate', min:.05, max:.8, step:.01, fmt:pctT, hint:'Share of income saved and invested each year.'},
+  d:{sym:'δ', name:'Depreciation rate', min:.02, max:.15, step:.005, fmt:pctT, hint:'Share of capital that wears out each year.'},
+  n:{sym:'n', name:'Population growth', min:0, max:.05, step:.0025, fmt:pctT, hint:'How fast the number of workers grows each year.'},
+  g:{sym:'g', name:'Technological progress', min:0, max:.05, step:.0025, fmt:pctT, hint:'How fast each worker becomes more productive each year.'},
+  a:{sym:'α', name:'Capital share', min:.15, max:.7, step:.01, fmt:v=>v.toFixed(2), hint:'How much output depends on capital. Higher means weaker diminishing returns.'},
+  A:{sym:'A', name:'Productivity level', min:.5, max:2, step:.05, fmt:v=>v.toFixed(2), hint:'Overall efficiency of the economy, as a one-time level.'},
+};
+const MODELS = {
+  1:{short:'Basic model', name:'Basic model (no population or technology growth)', per:'per worker', kname:'Capital per worker', beSym:'δk', beName:'Depreciation', params:['s','d','a','A']},
+  2:{short:'With population growth', name:'With population growth', per:'per worker', kname:'Capital per worker', beSym:'(δ+n)k', beName:'Break-even investment', params:['s','d','n','a','A']},
+  3:{short:'With population and technology growth', name:'With population growth and technological progress', per:'per effective worker', kname:'Capital per effective worker', beSym:'(δ+n+g)k', beName:'Break-even investment', params:['s','d','n','g','a','A']},
+};
+const SHOCKS = {
+  sUp:  {label:'Saving rate rises by 10 points', eff:'s +10', run: L => L.setParam('s', L.p.s + 0.10)},
+  sDown:{label:'Saving rate falls by 10 points', eff:'s −10', run: L => L.setParam('s', L.p.s - 0.10)},
+  quake:{label:'An earthquake destroys 40% of capital', eff:'k ×0.6', run: L => L.destroy(0.6)},
+  nUp:  {label:'Population growth rises by 1 point', eff:'n +1', run: L => L.setParam('n', L.p.n + 0.01)},
+  dUp:  {label:'Capital wears out faster', eff:'δ +2', run: L => L.setParam('d', L.p.d + 0.02)},
+  Aup:  {label:'Productivity level jumps 20%', eff:'A ×1.2', run: L => L.setParam('A', L.p.A*1.2)},
+  gUp:  {label:'Faster technological progress', eff:'g +1', run: L => L.setParam('g', L.p.g + 0.01)},
+};
+
+const LABS = [];
+
+/* =========================================================
+   SolowLab: the main simulator (diagram, bathtub, time paths)
+   ========================================================= */
+function legend(items){
+  const d = el('div', {class:'legend'});
+  for (const it of items){
+    const key = el('i');
+    if (it.dash) key.className = 'dash'; else key.style.background = it.color;
+    d.append(el('span', null, key, it.label));
+  }
+  return d;
+}
+function sliderCtl(def, value, onInput, onChange, fmt){
+  const id = uid();
+  const out = el('output', {for:id, text:(fmt||def.fmt)(value)});
+  const inp = el('input', {type:'range', id, min:def.min, max:def.max, step:def.step});
+  inp.value = value;
+  const lab = el('label', {for:id}, def.name, def.sym ? el('span', {class:'m', text:def.sym}) : null);
+  const wrap = el('div', {class:'ctl'}, el('div', {class:'ctl-row'}, lab, out), inp, def.hint ? el('div', {class:'hint plain', text:def.hint}) : null);
+  inp.addEventListener('input', () => { out.textContent = (fmt||def.fmt)(+inp.value); onInput && onInput(+inp.value); });
+  if (onChange) inp.addEventListener('change', () => onChange(+inp.value));
+  return {wrap, inp, out, set(v){ inp.value = v; out.textContent = (fmt||def.fmt)(+v); }};
+}
+function stat(label, color){
+  const val = el('div', {class:'val', text:'–'}), sub = el('div', {class:'sub'});
+  const lbl = el('div', {class:'lbl'});
+  if (color){ const k = el('i', {class:'key'}); k.dataset.c = color; lbl.append(k); }
+  lbl.append(label);
+  const box = el('div', {class:'stat'}, lbl, val, sub);
+  return {box, val, sub, lbl};
+}
+function paintKeys(root){ for (const k of $$('i.key[data-c]', root)) k.style.background = C[k.dataset.c]; }
+
+class SolowLab{
+  constructor(host, cfg){
+    this.host = host; this.cfg = cfg; this.model = cfg.model;
+    this.dt = 0.25; this.T = cfg.T || 150; this.N = Math.round(this.T/this.dt);
+    this.p = Object.assign({s:.25, d:.05, n:.01, g:.02, a:.33, A:1}, cfg.p || {});
+    this.k0rel = cfg.k0rel != null ? cfg.k0rel : 0.3;
+    this.speed = 10; this.i = 0; this.playing = false; this.plots = [];
+    this.tick = this.tick.bind(this);
+    this.build(); this.reset();
+    LABS.push(this);
+  }
+  get P(){ return effP(this.p, this.model); }
+  get Mdl(){ return MODELS[this.model]; }
+
+  build(){
+    const ctl = el('div', {class:'lab-controls'}), main = el('div', {class:'lab-main'});
+    this.host.append(ctl, main);
+    this.legends = {};
+
+    if (this.cfg.modelSwitch){
+      ctl.append(el('h4', {text:'Version of the model'}));
+      const sel = el('select', {'aria-label':'Version of the model', style:'width:100%'});
+      for (const m of [1,2,3]) sel.append(el('option', {value:m, text:MODELS[m].short}));
+      sel.value = this.model;
+      sel.addEventListener('change', () => { this.model = +sel.value; this.syncVisibility(); this.relabel(); this.reset(); });
+      ctl.append(sel);
+    }
+    ctl.append(el('h4', {text:'Parameters'}));
+    const grid = el('div', {class:'ctl-grid'}); ctl.append(grid);
+    this.inputs = {};
+    for (const key of ['s','d','n','g','a','A']){
+      const def = PDEF[key];
+      const s = sliderCtl(def, this.p[key],
+        v => { if (this.i === 0){ this.p[key] = v; this.reset(); } else this.note(`Release the slider to apply the change at year ${Math.round(this.i*this.dt)}.`); },
+        v => { if (this.i > 0) this.setParam(key, v); });
+      this.inputs[key] = s; grid.append(s.wrap);
+    }
+    const k0def = {name:'Starting capital', sym:'', min:.1, max:2.5, step:.05, fmt:v => Math.round(v*100) + '% of k*', hint:'Where the economy starts, relative to its steady state. Changing it restarts the run.'};
+    this.k0 = sliderCtl(k0def, this.k0rel, v => { this.k0rel = v; this.reset(); });
+    grid.append(this.k0.wrap);
+
+    ctl.append(el('h4', {text:'Run the economy'}));
+    this.playBtn = el('button', {class:'btn primary', type:'button', text:'Play', onclick: () => this.playing ? this.pause(true) : this.play()});
+    const stepBtn = el('button', {class:'btn', type:'button', text:'+10 years', onclick: () => { this.pause(); if (this.i >= this.N) return; this.i = Math.min(this.N, this.i + Math.round(10/this.dt)); this.refresh(); }});
+    const endBtn = el('button', {class:'btn', type:'button', text:'Skip to the end', onclick: () => { this.pause(); this.i = this.N; this.refresh(); }});
+    const resetBtn = el('button', {class:'btn', type:'button', text:'Reset', onclick: () => this.reset()});
+    ctl.append(el('div', {class:'btns'}, this.playBtn, stepBtn, endBtn, resetBtn));
+    const sp = el('select', {'aria-label':'Simulation speed'});
+    for (const [v,t] of [[5,'Slow: 5 years per second'],[10,'Normal: 10 years per second'],[25,'Fast: 25 years per second']]) sp.append(el('option', {value:v, text:t}));
+    sp.value = this.speed; sp.addEventListener('change', () => this.speed = +sp.value);
+    ctl.append(el('div', {style:'margin-top:.5rem'}, sp));
+
+    if (this.cfg.shocks && this.cfg.shocks.length){
+      ctl.append(el('h4', {text:'Shock the economy'}));
+      ctl.append(el('div', {class:'hint', style:'font-size:.8rem;color:var(--ink-2);margin-bottom:.4rem', text:'A shock hits at the current year. At year 0 the economy first runs for 20 years, so you can see the change.'}));
+      const box = el('div', {class:'shocks'});
+      this.shockBtns = {};
+      for (const key of this.cfg.shocks){
+        const S = SHOCKS[key];
+        const b = el('button', {class:'btn shock', type:'button', onclick: () => this.shock(key)}, el('span', {text:S.label}), el('span', {class:'eff', text:S.eff}));
+        this.shockBtns[key] = b; box.append(b);
+      }
+      ctl.append(box);
+    }
+    ctl.append(el('p', {class:'hintline', text:'Tip: move any slider while the clock is running to shock the economy at that year.'}));
+
+    // ----- main column
+    this.status = el('div', {class:'status', 'aria-live':'polite'});
+    main.append(this.status);
+    this.stats = {};
+    const st = el('div', {class:'stats'});
+    const defs = [['t','Year'],['k','Capital, k','capital'],['y','Output, y','output'],['c','Consumption, c','cons'],['i','Investment, i','invest'],['dk','Change in k per year'],['gYL','Growth of output per worker','output'],['gY','Growth of total output','total'],['half','Half-life of the gap']];
+    for (const [key,label,color] of defs){
+      if (key === 'half' && !this.cfg.halfLife) continue;
+      const s = stat(label, color); this.stats[key] = s; st.append(s.box);
+    }
+    main.append(st);
+
+    const panels = el('div', {class:'panels'}); main.append(panels);
+    this.titles = {};
+    const mk = (key, wide, h, cap, legendItems, height, render, opts={}) => {
+      const host = el('div');
+      const title = el('h4', {text:h});
+      const capEl = el('p', {class:'cap', text:cap});
+      const pnl = el('div', {class:'panel' + (wide ? ' wide' : '')}, title, capEl, host);
+      if (legendItems){ this.legends = this.legends || {}; const lg = legend(legendItems); this.legends[key] = lg; pnl.append(lg); }
+      panels.append(pnl);
+      this.titles[key] = {title, capEl, pnl};
+      const pl = new Plot(host, Object.assign({height, render, label:h}, opts));
+      this.plots.push(pl); return pl;
+    };
+    const charts = this.cfg.charts;
+    if (charts.includes('diagram')) this.pDiag = mk('diagram', charts.includes('diagramWide'), 'The Solow diagram', '', null, 350, (pl,c) => this.drawDiagram(pl,c), {margin:{r:92}});
+    if (charts.includes('tub')) this.pTub = mk('tub', false, 'The bathtub view', 'Water level is capital per worker. The tap is investment, the drain is depreciation. When they match, the level stops changing.', null, 350, (pl,c) => this.drawTub(pl,c), {hover:false, margin:{l:0,r:0,t:0,b:0}});
+    if (charts.includes('kpath')) this.pK = mk('kpath', false, 'Capital over time', 'The dashed line is the steady state the economy is heading for.', null, 250, (pl,c) => this.drawK(pl,c));
+    if (charts.includes('yci')) this.pY = mk('yci', false, 'Output, consumption and investment', '', [{color:C.output,label:'Output y'},{color:C.cons,label:'Consumption c'},{color:C.invest,label:'Investment i'},{dash:true,label:'Path without the latest shock'}], 250, (pl,c) => this.drawYCI(pl,c));
+    if (charts.includes('growth')) this.pG = mk('growth', charts.includes('growthWide'), 'Growth rates, % per year', '', null, 260, (pl,c) => this.drawGrowth(pl,c), {margin:{l:44}});
+    if (charts.includes('log')) this.pL = mk('log', true, 'Output on a ratio scale (year 0 = 100)', 'On a ratio scale a constant growth rate is a straight line. Steeper means faster growth.', [{color:C.output,label:'Output per worker, Y/L'},{color:C.total,label:'Total output, Y'},{dash:true,label:'Path without the latest shock'}], 280, (pl,c) => this.drawLog(pl,c), {yLog:true, margin:{l:62}});
+
+    // numbers table
+    this.det = el('details', {class:'numbers'}, el('summary', {text:'Show the numbers (every 10 years)'}));
+    this.tblBox = el('div', {class:'tbl-wrap'}); this.det.append(this.tblBox);
+    this.det.addEventListener('toggle', () => this.det.open && this.table());
+    main.append(this.det);
+    this.syncVisibility(); this.relabel();
+  }
+
+  syncVisibility(){
+    const used = MODELS[this.model].params;
+    for (const key in this.inputs) this.inputs[key].wrap.style.display = used.includes(key) ? '' : 'none';
+    if (this.shockBtns){
+      if (this.shockBtns.nUp) this.shockBtns.nUp.style.display = this.model >= 2 ? '' : 'none';
+      if (this.shockBtns.gUp) this.shockBtns.gUp.style.display = this.model >= 3 ? '' : 'none';
+    }
+    if (this.stats.gY) this.stats.gY.box.style.display = this.model >= 2 ? '' : 'none';
+  }
+  relabel(){
+    const per = this.Mdl.per;
+    const setLbl = (s, text, color) => { s.lbl.textContent = ''; if (color){ const k = el('i', {class:'key'}); k.style.background = C[color]; s.lbl.append(k); } s.lbl.append(text); };
+    setLbl(this.stats.k, this.model === 3 ? 'Capital per effective worker, k' : 'Capital per worker, k', 'capital');
+    setLbl(this.stats.y, this.model === 3 ? 'Output per effective worker, y' : 'Output per worker, y', 'output');
+    setLbl(this.stats.c, 'Consumption, c', 'cons');
+    setLbl(this.stats.i, 'Investment, i', 'invest');
+    setLbl(this.stats.gYL, this.model === 1 ? 'Growth of output per worker (= total output)' : 'Growth of output per worker, Y/L', 'output');
+    if (this.titles.diagram) this.titles.diagram.capEl.textContent = `Output f(k), investment s·f(k) and ${this.Mdl.beName.toLowerCase()} ${this.Mdl.beSym}, all ${per}. Where investment meets the ${this.model===1?'depreciation':'break-even'} line, k stops changing: that is the steady state k*. Hover over the chart to read values.`;
+    if (this.titles.diagram){
+      const lg = legend([{color:C.output,label:'Output f(k)'},{color:C.invest,label:'Investment s·f(k)'},{color:C.be,label:this.Mdl.beName + ' ' + this.Mdl.beSym},{color:C.cons,label:'Consumption c (the gap)'}]);
+      this.legends.diagram ? this.legends.diagram.replaceWith(lg) : this.titles.diagram.pnl.append(lg); this.legends.diagram = lg;
+    }
+    if (this.titles.kpath) this.titles.kpath.title.textContent = this.Mdl.kname + ' over time';
+    if (this.titles.yci) this.titles.yci.capEl.textContent = `All measured ${per}. Consumption is what is left after investment.`;
+    if (this.titles.growth){
+      this.titles.growth.capEl.textContent = this.model === 1 ? 'Growth slows to zero as the economy approaches its steady state.' :
+        this.model === 2 ? 'In the steady state output per worker stops growing, while total output grows at n.' :
+        'In the steady state capital per effective worker stops growing, output per worker grows at g and total output at n + g.';
+      const items = [{color:C.capital, label: this.model === 3 ? 'Capital per effective worker, k' : 'Capital per worker, k'},
+                     {color:C.output, label: this.model === 1 ? 'Output per worker (= total output)' : 'Output per worker, Y/L'}];
+      if (this.model >= 2) items.push({color:C.total, label:'Total output, Y'});
+      const lg = legend(items); this.legends.growth ? this.legends.growth.replaceWith(lg) : this.titles.growth.pnl.append(lg); this.legends.growth = lg;
+    }
+  }
+  repaintLegends(){
+    // legend keys use theme colours; rebuild after a theme switch
+    for (const [key, items] of [['yci',[{color:C.output,label:'Output y'},{color:C.cons,label:'Consumption c'},{color:C.invest,label:'Investment i'},{dash:true,label:'Path without the latest shock'}]],
+                                ['log',[{color:C.output,label:'Output per worker, Y/L'},{color:C.total,label:'Total output, Y'},{dash:true,label:'Path without the latest shock'}]]]){
+      if (this.legends && this.legends[key]){ const lg = legend(items); this.legends[key].replaceWith(lg); this.legends[key] = lg; }
+    }
+    this.relabel();
+  }
+
+  /* ----- simulation control ----- */
+  reset(){
+    this.pause();
+    const P = this.P; this.ks = M.kss(P);
+    this.path = simulate({k: Math.max(1e-6, this.k0rel*this.ks), lnE:0, lnL:0}, P, 0, this.N, this.dt);
+    this.i = 0; this.ghost = null; this.ghostP = null; this.shocks = []; this._note = null;
+    this.scales(); this.refresh();
+    if (this.cfg.onChange) this.cfg.onChange(P);
+  }
+  setParam(key, v){
+    const def = PDEF[key]; v = clamp(+(+v).toFixed(4), def.min, def.max);
+    this.inputs[key].set(v);
+    if (this.i === 0){ this.p[key] = v; this.reset(); return; }
+    const old = this.P, oldv = this.p[key];
+    if (Math.abs(oldv - v) < 1e-9){ this._note = null; this.refresh(); return; }
+    this.p[key] = v;
+    this.applyShock(old, 1, def.sym + (v > oldv ? ' up' : ' down'));
+    if (this.cfg.onChange) this.cfg.onChange(this.P);
+  }
+  destroy(mult){ this.applyShock(this.P, mult, 'k falls'); }
+  applyShock(oldP, kMult, label){
+    const i = this.i, cur = this.path[i];
+    this.ghost = this.path.slice(i); this.ghostP = oldP;
+    const P = this.P;
+    this.path = this.path.slice(0, i).concat(simulate({k: cur.k*kMult, lnE: cur.lnE, lnL: cur.lnL}, P, i, this.N, this.dt));
+    this.ks = M.kss(P); this._note = null;
+    this.shocks.push({t: i*this.dt, label});
+    this.scales(); this.refresh();
+  }
+  shock(key){
+    if (this.i >= this.N - Math.round(5/this.dt)) this.reset();
+    if (this.i === 0){ this.i = Math.round(20/this.dt); }
+    SHOCKS[key].run(this);
+    if (!this.playing) this.play();
+  }
+  play(){
+    if (this.i >= this.N) this.reset();
+    for (const L of LABS) if (L !== this && L.playing) L.pause(true);
+    this.playing = true; this.playBtn.textContent = 'Pause'; this.status.setAttribute('aria-live', 'off');
+    this._last = performance.now(); this._acc = 0;
+    requestAnimationFrame(this.tick);
+  }
+  pause(redraw){
+    this.playing = false; if (this.status) this.status.setAttribute('aria-live', 'polite');
+    if (this.playBtn) this.playBtn.textContent = this.i >= this.N ? 'Replay' : (this.i > 0 ? 'Resume' : 'Play');
+    if (redraw) this.refresh();
+  }
+  tick(now){
+    if (!this.playing) return;
+    const dts = Math.min(0.1, (now - this._last)/1000); this._last = now;
+    this._acc += dts*this.speed/this.dt;
+    const steps = Math.floor(this._acc);
+    if (steps > 0){ this._acc -= steps; this.i = Math.min(this.N, this.i + steps); this.refresh(); }
+    else if (this.pTub && !REDUCED) this.pTub.draw();
+    if (this.i >= this.N){ this.pause(true); return; }
+    requestAnimationFrame(this.tick);
+  }
+  note(msg){ this._note = msg; this.status.textContent = msg; }
+
+  scales(){
+    const P = this.P, pts = this.ghost ? this.path.concat(this.ghost) : this.path;
+    let kmax = this.ks, ymax = 0, flow = 0, gmin = 0, gmax = 0, lmin = Infinity, lmax = -Infinity;
+    const l0 = this.path[0].lnYL;
+    for (const p of pts){
+      if (p.k > kmax) kmax = p.k;
+      if (p.y > ymax) ymax = p.y;
+      flow = Math.max(flow, p.i, p.be);
+      for (const g of [p.gk, p.gYL, p.gY]){ if (g < gmin) gmin = g; if (g > gmax) gmax = g; }
+      const a = p.lnYL - l0, b = p.lnY - l0;
+      lmin = Math.min(lmin, a, b); lmax = Math.max(lmax, a, b);
+    }
+    if (this.ghostP) kmax = Math.max(kmax, M.kss(this.ghostP));
+    this.kx1 = niceCeil(Math.max(kmax*1.3, this.ks*1.6));
+    let fy = M.f(this.kx1, P); if (this.ghostP) fy = Math.max(fy, M.f(this.kx1, this.ghostP));
+    this.dy1 = niceCeil(fy*1.06);
+    this.kmaxPath = niceCeil(kmax*1.1);
+    this.ymaxPath = niceCeil(ymax*1.12);
+    this.flowMax = flow*1.05;
+    let g1 = Math.max(gmax*100, (P.n + P.g)*100) , g0 = Math.min(gmin*100, 0);
+    if (this.ghostP) g1 = Math.max(g1, (this.ghostP.n + this.ghostP.g)*100);
+    g1 = Math.min(g1, 16); g0 = Math.max(g0, -10);
+    const gs = niceStep(g1 - g0 + 1, 5);
+    this.g0 = Math.floor((g0 - 0.3)/gs)*gs; this.g1 = Math.ceil((g1 + 0.3)/gs)*gs;
+    if (this.g1 - this.g0 < 2) this.g1 = this.g0 + 2;
+    this.l0 = 100*Math.exp(lmin)*0.92; this.l1 = 100*Math.exp(lmax)*1.08;
+    if (this.l1/this.l0 < 1.5){ this.l0 /= 1.15; this.l1 *= 1.15; }
+  }
+
+  /* ----- readouts ----- */
+  refresh(){
+    const P = this.P, cur = this.path[this.i], t = this.i*this.dt, S = this.stats;
+    const yss = M.f(this.ks, P);
+    S.t.val.textContent = Math.round(t); S.t.sub.textContent = `of ${this.T}`;
+    S.k.val.textContent = fmtNum(cur.k); S.k.sub.textContent = `steady state ${fmtNum(this.ks)}`;
+    S.y.val.textContent = fmtNum(cur.y); S.y.sub.textContent = `steady state ${fmtNum(yss)}`;
+    S.c.val.textContent = fmtNum(cur.c); S.c.sub.textContent = `steady state ${fmtNum((1-P.s)*yss)}`;
+    S.i.val.textContent = fmtNum(cur.i); S.i.sub.textContent = `break-even ${fmtNum(cur.be)}`;
+    S.dk.val.textContent = signed(cur.dk, 3); S.dk.sub.textContent = `investment minus ${this.model===1?'depreciation':'break-even'}`;
+    S.gYL.val.textContent = pctS(cur.gYL, 2); S.gYL.sub.textContent = `steady state ${pctT(P.g)}` + (this.model === 3 ? ' (= g)' : '');
+    if (S.gY){ S.gY.val.textContent = pctS(cur.gY, 2); S.gY.sub.textContent = `steady state ${pctT(P.n + P.g)}` + (this.model === 2 ? ' (= n)' : this.model === 3 ? ' (= n + g)' : ''); }
+    if (S.half){ const lam = (1 - P.a)*M.b(P); S.half.val.textContent = (Math.LN2/lam).toFixed(0) + ' years'; S.half.sub.textContent = `closes ${(lam*100).toFixed(1)}% of the gap a year`; }
+    if (!this._note) this.status.textContent = this.sentence(cur, t);
+    this.playBtn.textContent = this.playing ? 'Pause' : (this.i >= this.N ? 'Replay' : (this.i > 0 ? 'Resume' : 'Play'));
+    for (const pl of this.plots) pl.draw();
+    if (this.det.open) this.table();
+  }
+  sentence(cur, t){
+    const P = this.P, ks = this.ks, per = this.Mdl.per, gap = (cur.k - ks)/ks;
+    const be = this.model === 1 ? 'depreciation' : 'break-even investment';
+    const yr = Math.round(t);
+    if (this.i === 0){
+      const where = Math.abs(gap) < 0.005 ? `The economy starts exactly at its steady state, k* = ${fmtNum(ks)}.` :
+        gap < 0 ? `Capital ${per} starts below its steady state (${fmtNum(cur.k)} against k* = ${fmtNum(ks)}), so investment (${fmtNum(cur.i)}) exceeds ${be} (${fmtNum(cur.be)}) and k will rise.` :
+                  `Capital ${per} starts above its steady state (${fmtNum(cur.k)} against k* = ${fmtNum(ks)}), so ${be} (${fmtNum(cur.be)}) exceeds investment (${fmtNum(cur.i)}) and k will fall.`;
+      return `Year 0. ${where} Press Play to set the economy in motion.`;
+    }
+    if (Math.abs(gap) < 0.01){
+      let s = `Year ${yr}: the economy is in its steady state. Investment just covers ${be}, so capital ${per} stays at ${fmtNum(ks)}.`;
+      if (this.model === 2) s += ` Output per worker is constant, while total output grows at n = ${pctT(P.n)} a year.`;
+      if (this.model === 3) s += ` Output per worker grows at g = ${pctT(P.g)} and total output at n + g = ${pctT(P.n+P.g)} a year.`;
+      return s;
+    }
+    if (cur.dk > 0) return `Year ${yr}: investment (${fmtNum(cur.i)}) is larger than ${be} (${fmtNum(cur.be)}), so capital ${per} keeps rising towards k* = ${fmtNum(ks)}. Output per worker is growing at ${pctS(cur.gYL,2)} a year.`;
+    return `Year ${yr}: investment (${fmtNum(cur.i)}) is smaller than ${be} (${fmtNum(cur.be)}), so capital ${per} is falling towards k* = ${fmtNum(ks)}. Output per worker is growing at ${pctS(cur.gYL,2)} a year.`;
+  }
+  table(){
+    const step = Math.round(10/this.dt), rows = [];
+    const head = ['Year','k','y','c','i','Growth of Y/L','Growth of Y'];
+    const tb = el('table'); const tr = el('tr'); head.forEach(h => tr.append(el('th', {text:h, scope:'col', class: h==='Year'?null:'num'}))); tb.append(el('thead', null, tr));
+    const body = el('tbody');
+    for (let j=0; j<=this.i; j+=step){
+      const p = this.path[j], r = el('tr');
+      for (const v of [Math.round(p.t), fmtNum(p.k), fmtNum(p.y), fmtNum(p.c), fmtNum(p.i), pctS(p.gYL,2), pctS(p.gY,2)]) r.append(el('td', {class:'num', text:String(v)}));
+      body.append(r);
+    }
+    tb.append(body); this.tblBox.textContent = ''; this.tblBox.append(tb);
+  }
+
+  /* ----- drawing ----- */
+  drawDiagram(pl, c){
+    const P = this.P, md = this.Mdl, x1 = this.kx1, b = M.b(P);
+    pl.m.r = pl.W < 480 ? 80 : 92; pl.baseL = pl.W < 480 ? 44 : 54;
+    pl.dom(0, x1, 0, this.dy1);
+    pl.axes({xlabel: md.kname + ', k', ylabel: 'Output and investment ' + md.per});
+    pl.clip();
+    if (this.ghostP){
+      const G = this.ghostP, gb = M.b(G);
+      if (G.A !== P.A || G.a !== P.a) pl.fn(k => M.f(k,G), C.output, {dash:[5,4], alpha:.5});
+      if (G.s !== P.s || G.A !== P.A || G.a !== P.a) pl.fn(k => G.s*M.f(k,G), C.invest, {dash:[5,4], alpha:.55});
+      if (Math.abs(gb - b) > 1e-12) pl.line([[0,0],[x1, gb*x1]], C.be, {dash:[5,4], alpha:.55});
+    }
+    pl.fn(k => M.f(k,P), C.output);
+    pl.fn(k => P.s*M.f(k,P), C.invest);
+    pl.line([[0,0],[x1, b*x1]], C.be);
+    // steady state
+    const ks = this.ks, iss = P.s*M.f(ks,P);
+    pl.line([[ks,0],[ks,iss]], C.ink2, {w:1.5, dash:[6,4]});
+    if (this.ghostP){ const ko = M.kss(this.ghostP); if (Math.abs(ko-ks)/ks > 0.01){ pl.line([[ko,0],[ko, this.ghostP.s*M.f(ko,this.ghostP)]], C.ink3, {w:1, dash:[3,4]}); } }
+    pl.dot(ks, iss, C.ink, 4.5);
+    // current position
+    const cur = this.path[this.i], k = cur.k;
+    if (k <= x1){
+      const X = pl.X(k);
+      c.save(); c.strokeStyle = C.ink; c.lineWidth = 1; c.beginPath(); c.moveTo(X, pl.Y(0)); c.lineTo(X, pl.Y(Math.min(cur.y, this.dy1))); c.stroke(); c.restore();
+      // Δk bracket between investment and break-even
+      if (Math.abs(cur.dk) > 1e-4*this.dy1){
+        const xa = X + 7;
+        c.save(); c.strokeStyle = C.ink; c.lineWidth = 2.5; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(xa, pl.Y(cur.i)); c.lineTo(xa, pl.Y(cur.be)); c.stroke(); c.restore();
+        const mid = (pl.Y(cur.i) + pl.Y(cur.be))/2;
+        if (Math.abs(pl.Y(cur.i) - pl.Y(cur.be)) > 10) pl.text(cur.dk > 0 ? 'Δk > 0' : 'Δk < 0', xa + 6, mid, {color:C.ink, font:'italic 13px ' + SERIF});
+      }
+      // consumption bracket between output and investment
+      const xc = X - 7;
+      c.save(); c.strokeStyle = C.cons; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(xc, pl.Y(cur.y)); c.lineTo(xc, pl.Y(cur.i)); c.stroke(); c.restore();
+      if (pl.Y(cur.i) - pl.Y(cur.y) > 14) pl.text('c', xc - 5, (pl.Y(cur.y) + pl.Y(cur.i))/2, {align:'right', color:C.ink, font:'italic 13px ' + SERIF});
+      pl.dot(k, cur.y, C.output, 4); pl.dot(k, cur.i, C.invest, 4); pl.dot(k, cur.be, C.be, 4);
+    }
+    pl.unclip();
+    // k* label, just right of the dashed line
+    const yAx = pl.Y(0);
+    c.save(); c.font = 'italic 13px ' + SERIF; c.fillStyle = C.ink; c.textAlign = 'left'; c.textBaseline = 'bottom';
+    pl.halo('k* = ' + fmtNum(ks), Math.min(pl.X(ks) + 5, pl.W - pl.m.r - 60), yAx - 5); c.restore();
+    // direction of motion, drawn on the k axis
+    if (k <= x1 && Math.abs(k - ks)/ks > 0.02){
+      const X = pl.X(k), dir = k < ks ? 1 : -1, ay = yAx;
+      c.save(); c.fillStyle = C.ink; c.strokeStyle = C.ink; c.lineWidth = 2.5;
+      c.beginPath(); c.moveTo(X + dir*3, ay); c.lineTo(X + dir*20, ay); c.stroke();
+      c.beginPath(); c.moveTo(X + dir*28, ay); c.lineTo(X + dir*18, ay - 5.5); c.lineTo(X + dir*18, ay + 5.5); c.closePath(); c.fill(); c.restore();
+    }
+    // direct labels, outside the plot on the right
+    pl.endLabels([
+      {y: M.f(x1, P), text:'f(k)', color:C.output},
+      {y: P.s*M.f(x1, P), text:'s·f(k)', color:C.invest},
+      {y: Math.min(b*x1, this.dy1), text: md.beSym, color:C.be},
+    ], null, true);
+    // hover
+    if (pl.hx != null && pl.hx > 0){
+      const h = pl.hx, fy = M.f(h,P), iv = P.s*fy, bv = b*h;
+      pl.cross(h);
+      pl.showTip(h, `k = ${fmtNum(h)}`, [
+        {color:C.output, value:fmtNum(fy), label:'output f(k)'},
+        {color:C.invest, value:fmtNum(iv), label:'investment s·f(k)'},
+        {color:C.be, value:fmtNum(bv), label: md.beName.toLowerCase() + ' ' + md.beSym},
+        {color:C.cons, value:fmtNum(fy - iv), label:'consumption'},
+        {color:C.ink, value:signed(iv - bv, 3), label:'change in k, Δk'},
+      ]);
+    }
+  }
+
+  drawTub(pl, c){
+    const W = pl.W, H = pl.H, P = this.P, cur = this.path[this.i];
+    const tw = clamp(W*0.40, 110, 220), groupW = tw + 160;
+    const tl = Math.max(26, (W - groupW)/2), tr = tl + tw, tt = 64, tb = H - 96;
+    const lev = tb - clamp(cur.k/this.kx1, 0, 1)*(tb - tt - 6);
+    const levS = tb - clamp(this.ks/this.kx1, 0, 1)*(tb - tt - 6);
+    const fw = v => clamp(v/this.flowMax*28, 1.5, 28);
+    // water
+    c.save(); c.globalAlpha = .18; c.fillStyle = C.capital; c.fillRect(tl, lev, tw, tb - lev); c.restore();
+    c.save(); c.strokeStyle = C.capital; c.lineWidth = 2; c.beginPath(); c.moveTo(tl, lev); c.lineTo(tr, lev); c.stroke(); c.restore();
+    // tap and inflow
+    const iw = fw(cur.i), sx = tl + 30;
+    c.save(); c.fillStyle = C.ink3; c.fillRect(tl - 22, 22, 64, 10); c.fillRect(sx - 7, 22, 14, 18); c.restore();
+    c.save(); c.fillStyle = C.invest; c.fillRect(sx - iw/2, 40, iw, Math.max(0, lev - 40)); c.restore();
+    // drain and outflow
+    const ow = fw(cur.be), dx = tr - 30, py = tb + 24, pend = Math.min(W - 10, tr + 90);
+    c.save(); c.fillStyle = C.be; c.fillRect(dx - ow/2, tb, ow, 24 + ow/2); c.fillRect(dx - ow/2, py - ow/2, pend - (dx - ow/2), ow); c.restore();
+    if (this.playing && !REDUCED){
+      c.save(); c.strokeStyle = C.surface; c.globalAlpha = .6; c.lineWidth = 1.5; c.setLineDash([4,8]); c.lineDashOffset = -(performance.now()/25)%12;
+      c.beginPath(); c.moveTo(sx, 42); c.lineTo(sx, lev - 2); c.stroke();
+      c.beginPath(); c.moveTo(dx, tb + 2); c.lineTo(dx, py); c.lineTo(pend - 2, py); c.stroke(); c.restore();
+    }
+    // tub walls
+    c.save(); c.strokeStyle = C.ink2; c.lineWidth = 2.5; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(tl, tt); c.lineTo(tl, tb); c.lineTo(dx - ow/2 - 1, tb); c.moveTo(dx + ow/2 + 1, tb); c.lineTo(tr, tb); c.lineTo(tr, tt); c.stroke(); c.restore();
+    // steady-state level
+    c.save(); c.strokeStyle = C.ink2; c.lineWidth = 1.5; c.setLineDash([6,4]); c.beginPath(); c.moveTo(tl - 6, levS); c.lineTo(tr + 8, levS); c.stroke(); c.restore();
+    pl.text('steady state', tr + 12, levS - 8, {color:C.ink2});
+    pl.text('k* = ' + fmtNum(this.ks), tr + 12, levS + 8, {color:C.ink, font:'italic 13px ' + SERIF});
+    // labels
+    pl.text('k = ' + fmtNum(cur.k), (sx + 16 + tr)/2, clamp(lev + 16, tt + 10, tb - 10), {color:C.ink, font:'bold 14px ' + SANS, align:'center'});
+    pl.text('Tap: investment s·f(k)', tl + 52, 20, {color:C.ink2});
+    pl.text('= ' + fmtNum(cur.i), tl + 52, 36, {color:C.ink, font:'bold 13px ' + SANS});
+    const dn = this.model === 1 ? 'Drain: depreciation δk' : 'Drain: break-even ' + this.Mdl.beSym;
+    pl.text(dn, Math.max(6, dx - 40), py + 24, {color:C.ink2});
+    pl.text('= ' + fmtNum(cur.be), Math.max(6, dx - 40), py + 40, {color:C.ink, font:'bold 13px ' + SANS});
+    const net = cur.dk;
+    const msg = Math.abs(net) < 0.003*Math.max(cur.i, 1e-6) ? 'Inflow equals outflow: the level is steady' : net > 0 ? `Inflow exceeds outflow: level rising by ${fmtNum(net,3)} a year` : `Outflow exceeds inflow: level falling by ${fmtNum(-net,3)} a year`;
+    pl.text(msg, W/2, H - 8, {color:C.ink, align:'center', base:'bottom', font:'13px ' + SANS});
+  }
+  series(pl, key, color, scale=1, xform){
+    const pts = [], g = [], ti = this.i*this.dt;
+    const val = p => xform ? xform(p) : p[key]*scale;
+    for (let j=0; j<=this.i; j++) pts.push([this.path[j].t, val(this.path[j])]);
+    if (this.ghost) for (const p of this.ghost){ if (p.t > ti) break; g.push([p.t, val(p)]); }
+    if (g.length > 1) pl.line(g, color, {dash:[5,4], alpha:.6, w:1.75});
+    pl.line(pts, color);
+    return pts[pts.length - 1];
+  }
+  shockMarks(pl){
+    for (const s of this.shocks){
+      const X = Math.round(pl.X(s.t)) + .5, c = pl.ctx;
+      c.save(); c.strokeStyle = C.ink3; c.lineWidth = 1; c.beginPath(); c.moveTo(X, pl.m.t); c.lineTo(X, pl.H - pl.m.b); c.stroke(); c.restore();
+      pl.text(s.label, X + 4, pl.m.t + 6, {color:C.ink2, font:'11.5px ' + SANS});
+    }
+  }
+  hoverIdx(pl){ return clamp(Math.round(pl.hx/this.dt), 0, this.i); }
+  drawK(pl){
+    pl.dom(0, this.T, 0, this.kmaxPath);
+    pl.axes({xlabel:'Year', ylabel:'k'});
+    pl.ref('y', this.ks, 'k* = ' + fmtNum(this.ks));
+    this.shockMarks(pl);
+    pl.clip(); const end = this.series(pl, 'k', C.capital); pl.unclip();
+    pl.dot(end[0], end[1], C.capital);
+    if (pl.hx != null){ const j = this.hoverIdx(pl), p = this.path[j]; pl.cross(p.t); pl.showTip(p.t, `Year ${fmtNum(p.t,1)}`, [{color:C.capital, value:fmtNum(p.k), label:'capital k'}, {color:C.ink2, value:fmtNum(this.ks), label:'steady state k*', dash:true}]); }
+  }
+  drawYCI(pl){
+    pl.dom(0, this.T, 0, this.ymaxPath);
+    pl.axes({xlabel:'Year', ylabel: this.Mdl.per});
+    this.shockMarks(pl);
+    pl.clip();
+    const e1 = this.series(pl, 'y', C.output), e2 = this.series(pl, 'c', C.cons), e3 = this.series(pl, 'i', C.invest);
+    pl.unclip();
+    pl.dot(e1[0], e1[1], C.output); pl.dot(e2[0], e2[1], C.cons); pl.dot(e3[0], e3[1], C.invest);
+    if (pl.hx != null){ const j = this.hoverIdx(pl), p = this.path[j]; pl.cross(p.t);
+      pl.showTip(p.t, `Year ${fmtNum(p.t,1)}`, [{color:C.output, value:fmtNum(p.y), label:'output y'}, {color:C.cons, value:fmtNum(p.c), label:'consumption c'}, {color:C.invest, value:fmtNum(p.i), label:'investment i'}]); }
+  }
+  drawGrowth(pl){
+    const P = this.P;
+    pl.dom(0, this.T, this.g0, this.g1);
+    pl.axes({xlabel:'Year', ylabel:'% per year', zero:true, yfmt: v => fmtTick(v) + '%'});
+    if (this.model === 2) pl.ref('y', P.n*100, 'n = ' + pctT(P.n));
+    if (this.model === 3) pl.ref('y', (P.n + P.g)*100, 'n + g = ' + pctT(P.n + P.g));
+    if (this.model === 3) pl.ref('y', P.g*100, 'g = ' + pctT(P.g), {side:'start'});
+    this.shockMarks(pl);
+    pl.clip();
+    const e1 = this.series(pl, 'gk', C.capital, 100);
+    const e2 = this.series(pl, 'gYL', C.output, 100);
+    let e3 = null; if (this.model >= 2) e3 = this.series(pl, 'gY', C.total, 100);
+    pl.unclip();
+    if (e3) pl.dot(e3[0], clamp(e3[1], this.g0, this.g1), C.total);
+    pl.dot(e2[0], clamp(e2[1], this.g0, this.g1), C.output); pl.dot(e1[0], clamp(e1[1], this.g0, this.g1), C.capital);
+    if (pl.hx != null){ const j = this.hoverIdx(pl), p = this.path[j]; pl.cross(p.t);
+      const rows = [{color:C.capital, value:pctS(p.gk,2), label: this.model===3 ? 'capital per effective worker' : 'capital per worker'},
+                    {color:C.output, value:pctS(p.gYL,2), label:'output per worker'}];
+      if (this.model >= 2) rows.push({color:C.total, value:pctS(p.gY,2), label:'total output'});
+      pl.showTip(p.t, `Year ${fmtNum(p.t,1)}`, rows); }
+  }
+  drawLog(pl){
+    const l0 = this.path[0].lnYL;
+    pl.dom(0, this.T, this.l0, this.l1);
+    pl.axes({xlabel:'Year', ylabel:'Index, ratio scale'});
+    this.shockMarks(pl);
+    pl.clip();
+    const eY = this.model >= 2 ? this.series(pl, null, C.total, 1, p => 100*Math.exp(p.lnY - l0)) : null;
+    const e = this.series(pl, null, C.output, 1, p => 100*Math.exp(p.lnYL - l0));
+    pl.unclip();
+    if (eY) pl.dot(eY[0], eY[1], C.total);
+    pl.dot(e[0], e[1], C.output);
+    if (pl.hx != null){ const j = this.hoverIdx(pl), p = this.path[j]; pl.cross(p.t);
+      const rows = [{color:C.output, value:fmtNum(100*Math.exp(p.lnYL - l0), 1), label:'output per worker'}];
+      if (this.model >= 2) rows.push({color:C.total, value:fmtNum(100*Math.exp(p.lnY - l0), 1), label:'total output'});
+      pl.showTip(p.t, `Year ${fmtNum(p.t,1)}`, rows); }
+  }
+}
+
+/* =========================================================
+   Chapter 1: production function and diminishing returns
+   ========================================================= */
+class ProdLab{
+  constructor(host){
+    this.p = {k:3, a:.33, A:1};
+    const ctl = el('div', {class:'lab-controls'}), main = el('div', {class:'lab-main'});
+    host.append(ctl, main);
+    ctl.append(el('h4', {text:'Inputs'}));
+    const kdef = {name:'Capital per worker', sym:'k', min:.5, max:20, step:.1, fmt:v=>(+v).toFixed(1), hint:'How many tools and machines each worker has.'};
+    for (const [key, def] of [['k',kdef],['a',PDEF.a],['A',PDEF.A]]){
+      const s = sliderCtl(def, this.p[key], v => { this.p[key] = v; this.refresh(); });
+      ctl.append(s.wrap);
+    }
+    this.status = el('div', {class:'status', 'aria-live':'polite'}); main.append(this.status);
+    const st = el('div', {class:'stats'}); main.append(st);
+    this.sY = stat('Output per worker, y', 'output'); this.sM = stat('Marginal product of capital'); this.sD = stat('Doubling k raises y by');
+    st.append(this.sY.box, this.sM.box, this.sD.box);
+    const panels = el('div', {class:'panels'}); main.append(panels);
+    const h1 = el('div'), h2 = el('div');
+    panels.append(el('div', {class:'panel'}, el('h4', {text:'The production function y = A·kᵅ'}), el('p', {class:'cap', text:'The curve gets flatter as capital rises. The step shows the extra output from one more unit of capital.'}), h1));
+    panels.append(el('div', {class:'panel'}, el('h4', {text:'Extra output from each additional unit of capital'}), el('p', {class:'cap', text:'Each bar is the output added by one more unit of capital. The dark bar is the next unit at your current k.'}), h2));
+    this.p1 = new Plot(h1, {height:300, render:(pl,c) => this.draw1(pl,c), label:'Production function'});
+    this.p2 = new Plot(h2, {height:300, render:(pl,c) => this.draw2(pl,c), label:'Marginal product bars'});
+    this.refresh();
+  }
+  refresh(){
+    const {k,a,A} = this.p, P = {a, A}, y = M.f(k,P), mpk = a*A*Math.pow(k, a-1), dy = M.f(k+1,P) - y;
+    this.sY.val.textContent = fmtNum(y); this.sY.sub.textContent = `at k = ${k.toFixed(1)}`;
+    this.sM.val.textContent = fmtNum(mpk, 3); this.sM.sub.textContent = `slope of the curve, αA·k^(α−1)`;
+    this.sD.val.textContent = pctT(Math.pow(2,a) - 1); this.sD.sub.textContent = 'not 100%: diminishing returns';
+    this.status.textContent = `With ${k.toFixed(1)} units of capital, a worker produces ${fmtNum(y)}. One more unit of capital adds ${fmtNum(dy,3)}, while the first unit added ${fmtNum(M.f(1,P),2)}. Doubling capital raises output by ${pctT(Math.pow(2,a)-1)}, not 100%.`;
+    this.p1.draw(); this.p2.draw();
+  }
+  draw1(pl, c){
+    const {k,a,A} = this.p, P = {a,A};
+    const x1 = 22, y1 = niceCeil(M.f(x1,P)*1.1);
+    pl.dom(0, x1, 0, y1); pl.axes({xlabel:'Capital per worker, k', ylabel:'Output per worker, y'});
+    pl.clip();
+    pl.fn(x => M.f(x,P), C.output);
+    const y = M.f(k,P), y2 = M.f(k+1,P), mpk = a*A*Math.pow(k,a-1);
+    pl.line([[k - 3, y - 3*mpk],[k + 3, y + 3*mpk]], C.ink3, {w:1.5, dash:[6,4]});
+    pl.line([[k,y],[k+1,y],[k+1,y2]], C.ink, {w:2});
+    pl.unclip();
+    pl.dot(k, y, C.output);
+    const lab = `+${fmtNum(y2 - y, 3)}`, right = pl.X(k+1) + 70 > pl.W - pl.m.r;
+    pl.text(lab, right ? pl.X(k) - 8 : pl.X(k+1) + 6, right ? pl.Y(y) + 12 : (pl.Y(y) + pl.Y(y2))/2, {color:C.ink, font:'bold 12.5px ' + SANS, align: right ? 'right' : 'left'});
+    if (pl.hx != null && pl.hx > 0){ const h = pl.hx; pl.cross(h); pl.showTip(h, `k = ${fmtNum(h)}`, [{color:C.output, value:fmtNum(M.f(h,P)), label:'output y'}, {color:C.ink, value:fmtNum(a*A*Math.pow(h,a-1),3), label:'MPK (slope)'}]); }
+  }
+  draw2(pl, c){
+    const {k,a,A} = this.p, P = {a,A}, n = 21;
+    const vals = []; for (let j=1;j<=n;j++) vals.push(M.f(j,P) - M.f(j-1,P));
+    const y1 = niceCeil(vals[0]*1.1);
+    pl.dom(0.4, n + 0.6, 0, y1); pl.axes({xlabel:'Unit of capital', ylabel:'Extra output', xn:10});
+    const cur = Math.min(n, Math.floor(k) + 1);
+    const bw = Math.min(24, pl.pw/n*0.6);
+    let hov = pl.hx != null ? Math.round(pl.hx) : null;
+    for (let j=1;j<=n;j++){
+      const X = pl.X(j), top = pl.Y(vals[j-1]), base = pl.Y(0);
+      c.save(); c.fillStyle = C.output; c.globalAlpha = j === cur ? 1 : (j === hov ? .7 : .38);
+      const r = Math.min(4, (base - top)/2);
+      c.beginPath(); c.moveTo(X - bw/2, base); c.lineTo(X - bw/2, top + r); c.quadraticCurveTo(X - bw/2, top, X - bw/2 + r, top);
+      c.lineTo(X + bw/2 - r, top); c.quadraticCurveTo(X + bw/2, top, X + bw/2, top + r); c.lineTo(X + bw/2, base); c.closePath(); c.fill(); c.restore();
+    }
+    if (cur > 2) pl.text(fmtNum(vals[0],2), pl.X(1), pl.Y(vals[0]) - 9, {align:'center', color:C.ink});
+    pl.text(fmtNum(vals[cur-1],3), pl.X(cur), pl.Y(vals[cur-1]) - 9, {align:'center', color:C.ink, font:'bold 12px ' + SANS});
+    if (hov != null && hov >= 1 && hov <= n){ pl.showTip(hov, `Unit number ${hov}`, [{color:C.output, value:fmtNum(vals[hov-1],3), label:'extra output'}]); }
+  }
+}
+
+/* =========================================================
+   Chapter 6: the Golden Rule
+   ========================================================= */
+class GoldLab{
+  constructor(host){
+    this.p = {s:.2, d:.05, n:.01, g:.02, a:.33, A:1};
+    this.T = 100; this.dt = 0.25; this.sw = 10; this.reveal = this.T;
+    const ctl = el('div', {class:'lab-controls'}), main = el('div', {class:'lab-main'});
+    host.append(ctl, main);
+    ctl.append(el('h4', {text:'Parameters'}));
+    this.inputs = {};
+    for (const key of ['s','d','n','g','a']){
+      const s = sliderCtl(PDEF[key], this.p[key], v => { this.p[key] = v; this.compute(); this.refresh(); });
+      this.inputs[key] = s; ctl.append(s.wrap);
+    }
+    ctl.append(el('h4', {text:'Experiment'}));
+    ctl.append(el('div', {class:'btns'},
+      el('button', {class:'btn primary', type:'button', text:'Move to the Golden Rule', onclick: () => this.animate()}),
+      el('button', {class:'btn', type:'button', text:'Set saving to 15%', onclick: () => this.setS(.15)}),
+      el('button', {class:'btn', type:'button', text:'Set saving to 60%', onclick: () => this.setS(.6)})));
+    ctl.append(el('p', {class:'hintline', text:'The experiment starts in the steady state for your saving rate. In year 10 saving switches to the Golden Rule rate, s = α.'}));
+
+    this.status = el('div', {class:'status', 'aria-live':'polite'}); main.append(this.status);
+    const st = el('div', {class:'stats'}); main.append(st);
+    this.S = {};
+    for (const [k,l,c] of [['s','Your saving rate'],['sg','Golden Rule saving rate'],['c','Steady-state consumption','cons'],['cg','Golden Rule consumption','cons'],['mpk','MPK − δ at k*'],['ng','n + g']]){ this.S[k] = stat(l,c); st.append(this.S[k].box); }
+    const panels = el('div', {class:'panels'}); main.append(panels);
+    const h1 = el('div'), h2 = el('div'), h3 = el('div');
+    panels.append(el('div', {class:'panel'}, el('h4', {text:'Consumption in the Solow diagram'}), el('p', {class:'cap', text:'Steady-state consumption is the gap between output and break-even investment at k*. The Golden Rule k is where that gap is widest: the slope of f(k) equals the slope of the break-even line.'}), h1,
+      legend([{color:C.output,label:'Output f(k)'},{color:C.invest,label:'Investment s·f(k)'},{color:C.be,label:'Break-even (δ+n+g)k'},{color:C.cons,label:'Consumption c'}])));
+    panels.append(el('div', {class:'panel'}, el('h4', {text:'Steady state for every saving rate'}), el('p', {class:'cap', text:'Output always rises with saving, but consumption is a hill. Its peak is the Golden Rule, at s = α.'}), h2,
+      legend([{color:C.output,label:'Output y*'},{color:C.cons,label:'Consumption c*'},{color:C.invest,label:'Investment i*'}])));
+    panels.append(el('div', {class:'panel wide'}, el('h4', {text:'Moving to the Golden Rule: what happens to consumption over time'}), el('p', {class:'cap', text:'Saving switches to the Golden Rule rate in year 10. Dashed lines mark consumption in the old steady state and at the Golden Rule.'}), h3,
+      legend([{color:C.output,label:'Output y'},{color:C.cons,label:'Consumption c'},{color:C.invest,label:'Investment i'}])));
+    this.p1 = new Plot(h1, {height:320, render:(pl,c) => this.drawDiag(pl,c), label:'Golden Rule diagram'});
+    this.p2 = new Plot(h2, {height:320, render:(pl,c) => this.drawHill(pl,c), label:'Steady state by saving rate'});
+    this.p3 = new Plot(h3, {height:270, render:(pl,c) => this.drawTrans(pl,c), label:'Transition to Golden Rule'});
+    this.compute(); this.refresh();
+  }
+  setS(v){ this.p.s = v; this.inputs.s.set(v); this.compute(); this.animate(); }
+  compute(){
+    const p = this.p, P0 = {...p}, P1 = {...p, s:p.a};
+    this.ks = M.kss(P0); this.kg = M.kgold(p);
+    const N = Math.round(this.T/this.dt), sw = Math.round(this.sw/this.dt);
+    const a = simulate({k:this.ks, lnE:0, lnL:0}, P0, 0, sw - 1, this.dt);
+    const b = simulate({k:this.ks, lnE:0, lnL:0}, P1, sw, N, this.dt);
+    this.path = a.concat(b);
+  }
+  animate(){
+    this.compute();
+    if (REDUCED){ this.reveal = this.T; this.refresh(); return; }
+    this.reveal = this.sw; const t0 = performance.now();
+    const step = now => { this.reveal = Math.min(this.T, this.sw + (now - t0)/1000*30); this.p3.draw(); if (this.reveal < this.T) requestAnimationFrame(step); };
+    this.refresh(); requestAnimationFrame(step);
+  }
+  refresh(){
+    const p = this.p, b = M.b(p), cs = (1-p.s)*M.f(this.ks,p), cg = M.f(this.kg,p) - b*this.kg;
+    const mpk = M.mpk(this.ks, p);
+    this.S.s.val.textContent = pctT(p.s); this.S.sg.val.textContent = pctT(p.a); this.S.sg.sub.textContent = 'equals α';
+    this.S.c.val.textContent = fmtNum(cs); this.S.c.sub.textContent = `at k* = ${fmtNum(this.ks)}`;
+    this.S.cg.val.textContent = fmtNum(cg); this.S.cg.sub.textContent = `at k gold = ${fmtNum(this.kg)}`;
+    this.S.mpk.val.textContent = pctT(mpk - p.d); this.S.ng.val.textContent = pctT(p.n + p.g);
+    this.S.mpk.sub.textContent = mpk - p.d > p.n + p.g + 1e-4 ? 'above n + g: too little capital' : mpk - p.d < p.n + p.g - 1e-4 ? 'below n + g: too much capital' : 'equals n + g';
+    this.S.ng.sub.textContent = 'growth of total output';
+    const sw = Math.round(this.sw/this.dt), c0 = this.path[sw-1].c, c1 = this.path[sw].c, cEnd = cg;
+    let msg;
+    if (Math.abs(p.s - p.a) < 0.005) msg = `Your saving rate (${pctT(p.s)}) already equals the Golden Rule rate α = ${p.a.toFixed(2)}. Steady-state consumption ${fmtNum(cs)} is the highest the economy can sustain.`;
+    else if (p.s < p.a){
+      let cross = null; for (let j=sw; j<this.path.length; j++) if (this.path[j].c >= c0){ cross = this.path[j].t - this.sw; break; }
+      msg = `Saving (${pctT(p.s)}) is below the Golden Rule rate (${pctT(p.a)}), so the economy has too little capital. Raising saving to ${pctT(p.a)} cuts consumption at once from ${fmtNum(c0)} to ${fmtNum(c1)}. As capital builds up consumption recovers${cross != null ? `, passes its old level after about ${Math.round(cross)} years` : ''} and heads towards the Golden Rule level of ${fmtNum(cEnd)}. Today's generation pays so that later ones gain.`;
+    } else {
+      msg = `Saving (${pctT(p.s)}) is above the Golden Rule rate (${pctT(p.a)}), so the economy has too much capital: it is dynamically inefficient. Cutting saving to ${pctT(p.a)} raises consumption at once from ${fmtNum(c0)} to ${fmtNum(c1)}. Consumption then drifts down as capital runs down, but it stays above its old level and settles at ${fmtNum(cEnd)}. Every generation gains.`;
+    }
+    this.status.textContent = msg;
+    this.p1.draw(); this.p2.draw(); this.p3.draw();
+  }
+  drawDiag(pl, c){
+    const p = this.p, b = M.b(p), x1 = niceCeil(Math.max(this.ks, this.kg)*1.45), y1 = niceCeil(M.f(x1,p)*1.06);
+    pl.dom(0, x1, 0, y1); pl.axes({xlabel:'Capital per effective worker, k', ylabel:'per effective worker'});
+    pl.clip();
+    pl.fn(k => M.f(k,p), C.output); pl.fn(k => p.s*M.f(k,p), C.invest); pl.line([[0,0],[x1,b*x1]], C.be);
+    const kg = this.kg, fg = M.f(kg,p);
+    pl.line([[kg - x1*.28, fg - b*x1*.28],[kg + x1*.28, fg + b*x1*.28]], C.ink3, {w:1.5, dash:[6,4]});
+    pl.line([[kg,0],[kg,b*kg]], C.ink3, {w:1, dash:[3,4]});
+    pl.line([[this.ks,0],[this.ks,b*this.ks]], C.ink2, {w:1.5, dash:[6,4]});
+    pl.unclip();
+    const bar = (k, alpha) => { const X = pl.X(k); c.save(); c.globalAlpha = alpha; c.strokeStyle = C.cons; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(X, pl.Y(M.f(k,p)) + 3); c.lineTo(X, pl.Y(b*k) - 3); c.stroke(); c.restore(); };
+    bar(kg, .45); bar(this.ks, 1);
+    pl.dot(this.ks, b*this.ks, C.ink, 4);
+    const near = Math.abs(pl.X(kg) - pl.X(this.ks)) < 60;
+    pl.text(`c* = ${fmtNum((1-p.s)*M.f(this.ks,p))}`, pl.X(this.ks) + 7, (pl.Y(M.f(this.ks,p)) + pl.Y(b*this.ks))/2 - (near ? 10 : 0), {color:C.ink, font:'bold 12.5px ' + SANS});
+    if (!near || Math.abs(this.ks - kg) > 1e-6) pl.text(`c gold = ${fmtNum(fg - b*kg)}`, pl.X(kg) + 7, (pl.Y(fg) + pl.Y(b*kg))/2 + (near ? 12 : 0), {color:C.ink2});
+    c.save(); c.font = 'italic 13px ' + SERIF; c.fillStyle = C.ink; c.textAlign = 'center'; c.textBaseline = 'bottom';
+    pl.halo('k*', pl.X(this.ks), pl.Y(0) - 4); c.fillStyle = C.ink2; if (!near) pl.halo('k gold', pl.X(kg), pl.Y(0) - 4); c.restore();
+    if (pl.hx != null && pl.hx > 0){ const h = pl.hx; pl.cross(h); pl.showTip(h, `k = ${fmtNum(h)}`, [{color:C.output, value:fmtNum(M.f(h,p)), label:'output'}, {color:C.be, value:fmtNum(b*h), label:'break-even'}, {color:C.cons, value:fmtNum(M.f(h,p) - b*h), label:'consumption if k were steady'}, {color:C.ink, value:fmtNum(M.mpk(h,p),3), label:'slope of f(k), MPK'}]); }
+  }
+  drawHill(pl, c){
+    const p = this.p, ys = s => M.f(M.kss({...p, s}), p);
+    const y1 = niceCeil(Math.max(ys(p.a)*1.7, ys(p.s)*1.15));
+    pl.dom(0, 1, 0, y1); pl.axes({xlabel:'Saving rate, s', ylabel:'Steady state, per effective worker', xfmt: v => Math.round(v*100) + '%'});
+    pl.clip();
+    pl.fn(s => ys(s), C.output, {}, 0.005, 0.995);
+    pl.fn(s => s*ys(s), C.invest, {}, 0.005, 0.995);
+    pl.fn(s => (1-s)*ys(s), C.cons, {}, 0.005, 0.995);
+    pl.unclip();
+    pl.ref('x', p.a, `Golden Rule, s = α = ${p.a.toFixed(2)}`);
+    const X = pl.X(p.s); c.save(); c.strokeStyle = C.ink; c.lineWidth = 1; c.beginPath(); c.moveTo(X, pl.m.t + 16); c.lineTo(X, pl.H - pl.m.b); c.stroke(); c.restore();
+    pl.dot(p.s, (1-p.s)*ys(p.s), C.cons); pl.dot(p.s, Math.min(ys(p.s), y1), C.output); pl.dot(p.s, p.s*ys(p.s), C.invest);
+    pl.text('your s', X + (p.s > .8 ? -5 : 5), pl.H - pl.m.b - 10, {color:C.ink, align: p.s > .8 ? 'right' : 'left'});
+    if (pl.hx != null){ const h = clamp(pl.hx, .01, .99); pl.cross(h); const y = ys(h); pl.showTip(h, `s = ${pctT(h)}`, [{color:C.output, value:fmtNum(y), label:'output y*'}, {color:C.cons, value:fmtNum((1-h)*y), label:'consumption c*'}, {color:C.invest, value:fmtNum(h*y), label:'investment i*'}]); }
+  }
+  drawTrans(pl, c){
+    const pts = this.path; let ymax = 0; for (const q of pts) ymax = Math.max(ymax, q.y);
+    pl.dom(0, this.T, 0, niceCeil(ymax*1.1)); pl.axes({xlabel:'Year', ylabel:'per effective worker'});
+    const sw = Math.round(this.sw/this.dt), c0 = pts[sw-1].c, cg = M.f(this.kg,this.p) - M.b(this.p)*this.kg;
+    pl.ref('y', c0, 'old c* = ' + fmtNum(c0), {side:'start', below:true});
+    if (Math.abs(cg - c0) > 0.01*c0) pl.ref('y', cg, 'Golden Rule c = ' + fmtNum(cg));
+    const X = Math.round(pl.X(this.sw)) + .5; c.save(); c.strokeStyle = C.ink3; c.lineWidth = 1; c.beginPath(); c.moveTo(X, pl.m.t); c.lineTo(X, pl.H - pl.m.b); c.stroke(); c.restore();
+    pl.text('saving changes', X + 4, pl.m.t + 6, {color:C.ink2, font:'11.5px ' + SANS});
+    const upto = pts.filter(q => q.t <= this.reveal);
+    pl.clip();
+    for (const [key,col] of [['y',C.output],['i',C.invest],['c',C.cons]]){
+      // draw the jump at the switch as a vertical segment
+      pl.line(upto.map(q => [q.t, q[key]]), col);
+    }
+    pl.unclip();
+    const e = upto[upto.length-1]; pl.dot(e.t, e.y, C.output); pl.dot(e.t, e.i, C.invest); pl.dot(e.t, e.c, C.cons);
+    if (pl.hx != null){ const j = clamp(Math.round(pl.hx/this.dt), 0, upto.length-1), q = upto[j]; pl.cross(q.t); pl.showTip(q.t, `Year ${fmtNum(q.t,1)}`, [{color:C.output, value:fmtNum(q.y), label:'output'}, {color:C.cons, value:fmtNum(q.c), label:'consumption'}, {color:C.invest, value:fmtNum(q.i), label:'investment'}]); }
+  }
+}
+
+/* =========================================================
+   Chapter 8: convergence race
+   ========================================================= */
+const CONV_PRESETS = [
+  {label:'Same fundamentals, different starts', text:'Absolute convergence', A:{s:.25,n:.01,k:.15}, B:{s:.25,n:.01,k:1}},
+  {label:'The poor country saves less', text:'Conditional convergence', A:{s:.12,n:.025,k:.6}, B:{s:.3,n:.005,k:1}},
+  {label:'Poor but thrifty', text:'Catch-up and overtaking', A:{s:.38,n:.01,k:.1}, B:{s:.2,n:.01,k:1}},
+];
+class ConvLab{
+  constructor(host){
+    this.sh = {d:.05, g:.02, a:.33, A:1}; this.T = 100; this.dt = .25;
+    this.cA = {...CONV_PRESETS[0].A}; this.cB = {...CONV_PRESETS[0].B};
+    const ctl = el('div', {class:'lab-controls'}), main = el('div', {class:'lab-main'});
+    host.append(ctl, main);
+    ctl.append(el('h4', {text:'Scenarios'}));
+    const pb = el('div', {class:'shocks'});
+    CONV_PRESETS.forEach(pr => pb.append(el('button', {class:'btn shock', type:'button', onclick: () => this.preset(pr)}, el('span', {text:pr.label}), el('span', {class:'eff', text:pr.text}))));
+    ctl.append(pb);
+    this.ins = {};
+    const kdef = {name:'Starting capital', sym:'', min:.05, max:1.5, step:.05, fmt:v => Math.round(v*100) + '% of own k*', hint:'How far below its own steady state the country starts.'};
+    for (const [who, obj, title] of [['A', this.cA, 'Country A'], ['B', this.cB, 'Country B']]){
+      ctl.append(el('h4', {text:title}));
+      for (const [key, def] of [['s',PDEF.s],['n',PDEF.n],['k',kdef]]){
+        const s = sliderCtl({...def, hint: key==='k' ? def.hint : null}, obj[key], v => { obj[key] = v; this.refresh(); });
+        this.ins[who+key] = s; ctl.append(s.wrap);
+      }
+    }
+    ctl.append(el('h4', {text:'Shared by both countries'}));
+    for (const key of ['d','g','a']){ const s = sliderCtl({...PDEF[key], hint:null}, this.sh[key], v => { this.sh[key] = v; this.refresh(); }); this.ins['sh'+key] = s; ctl.append(s.wrap); }
+
+    this.status = el('div', {class:'status', 'aria-live':'polite'}); main.append(this.status);
+    const st = el('div', {class:'stats'}); main.append(st);
+    this.S = {};
+    for (const [k,l] of [['gap0','Income gap at the start'],['gA','A: growth in first 10 years'],['gB','B: growth in first 10 years'],['gap1','Income gap after 100 years']]){ this.S[k] = stat(l); st.append(this.S[k].box); }
+    const panels = el('div', {class:'panels'}); main.append(panels);
+    const h1 = el('div'), h2 = el('div');
+    panels.append(el('div', {class:'panel'}, el('h4', {text:'Output per worker, ratio scale'}), el('p', {class:'cap', text:'Both countries share the same technology, which grows at g. A straight line means a constant growth rate.'}), h1, legend([{color:C.A,label:'Country A'},{color:C.B,label:'Country B'}])));
+    panels.append(el('div', {class:'panel'}, el('h4', {text:'Growth of output per worker, % per year'}), el('p', {class:'cap', text:'The further a country is below its own steady state, the faster it grows.'}), h2, legend([{color:C.A,label:'Country A'},{color:C.B,label:'Country B'}])));
+    this.p1 = new Plot(h1, {height:290, yLog:true, margin:{l:56}, render:(pl,c) => this.draw1(pl,c), label:'Convergence levels'});
+    this.p2 = new Plot(h2, {height:290, margin:{l:44}, render:(pl,c) => this.draw2(pl,c), label:'Convergence growth'});
+    this.refresh();
+  }
+  preset(pr){
+    Object.assign(this.cA, pr.A); Object.assign(this.cB, pr.B);
+    for (const w of ['A','B']) for (const k of ['s','n','k']) this.ins[w+k].set(this['c'+w][k]);
+    this.refresh();
+  }
+  run(c){
+    const P = {s:c.s, n:c.n, d:this.sh.d, g:this.sh.g, a:this.sh.a, A:1};
+    const pts = simulate({k: c.k*M.kss(P), lnE:0, lnL:0}, P, 0, Math.round(this.T/this.dt), this.dt);
+    return pts.map(p => ({t:p.t, yl: Math.exp(p.lnYL), g: p.gYL}));
+  }
+  refresh(){
+    this.a = this.run(this.cA); this.b = this.run(this.cB);
+    const n10 = Math.round(10/this.dt), a = this.a, b = this.b, L = a.length - 1;
+    const gA = Math.log(a[n10].yl/a[0].yl)/10, gB = Math.log(b[n10].yl/b[0].yl)/10;
+    const r0 = b[0].yl/a[0].yl, r1 = b[L].yl/a[L].yl;
+    this.S.gap0.val.textContent = gapText(r0); this.S.gap0.sub.textContent = 'B relative to A';
+    this.S.gA.val.textContent = pctS(gA,2); this.S.gB.val.textContent = pctS(gB,2);
+    this.S.gA.sub.textContent = this.S.gB.sub.textContent = 'average per year';
+    this.S.gap1.val.textContent = gapText(r1); this.S.gap1.sub.textContent = 'B relative to A';
+    const sameFund = Math.abs(this.cA.s - this.cB.s) < 1e-9 && Math.abs(this.cA.n - this.cB.n) < 1e-9;
+    let msg;
+    if (Math.abs(gA - gB) < 0.0005) msg = `Both countries grow at about the same rate at first (${pctS(gA,1)} a year), because they start the same distance from their own steady states. `;
+    else {
+      const fast = gA > gB ? 'A' : 'B', fastStart = this['c'+fast].k, slowStart = this['c'+(fast === 'A' ? 'B' : 'A')].k;
+      msg = `Country ${fast} grows faster at first (${pctS(Math.max(gA,gB),1)} against ${pctS(Math.min(gA,gB),1)} a year), ` +
+        (fastStart < slowStart ? 'because it starts further below its own steady state. ' : fastStart > slowStart ? 'even though it starts closer to its own steady state: its saving and population growth make it converge faster. ' : 'because its saving and population growth make it converge faster. ');
+    }
+    if (sameFund) msg += `With identical saving and population growth, both head to the same steady state, so the income gap closes: absolute convergence.`;
+    else if (r1 > 1.02) msg += `A's saving rate or population growth gives it a lower steady state, so B stays ${r1.toFixed(2)} times richer in the long run: each country converges only to its own steady state (conditional convergence).`;
+    else if (r1 < 0.98) msg += r0 >= 1 ? `A's fundamentals give it the higher steady state, so it ends up ${(1/r1).toFixed(2)} times richer than B: the poor country overtakes.` : `A's fundamentals give it the higher steady state, so it stays ${(1/r1).toFixed(2)} times richer than B.`;
+    else msg += `Their steady states happen to be close, so the gap almost disappears.`;
+    this.status.textContent = msg;
+    this.p1.draw(); this.p2.draw();
+  }
+  draw1(pl){
+    let lo = Infinity, hi = 0; for (const s of [this.a, this.b]) for (const p of s){ lo = Math.min(lo, p.yl); hi = Math.max(hi, p.yl); }
+    pl.dom(0, this.T, lo*0.85, hi*1.15); pl.axes({xlabel:'Year', ylabel:'Output per worker'});
+    pl.clip(); pl.line(this.a.map(p => [p.t, p.yl]), C.A); pl.line(this.b.map(p => [p.t, p.yl]), C.B); pl.unclip();
+    const L = this.a.length - 1;
+    pl.dot(this.T, this.a[L].yl, C.A); pl.dot(this.T, this.b[L].yl, C.B);
+    pl.endLabels([{y:this.a[L].yl, text:'A', color:C.A},{y:this.b[L].yl, text:'B', color:C.B}], this.T - 2);
+    if (pl.hx != null){ const j = clamp(Math.round(pl.hx/this.dt), 0, L); pl.cross(this.a[j].t); pl.showTip(this.a[j].t, `Year ${fmtNum(this.a[j].t,1)}`, [{color:C.A, value:fmtNum(this.a[j].yl), label:'Country A'},{color:C.B, value:fmtNum(this.b[j].yl), label:'Country B'},{color:C.ink3, value:(this.b[j].yl/this.a[j].yl).toFixed(2)+'×', label:'B relative to A'}]); }
+  }
+  draw2(pl){
+    let lo = 0, hi = this.sh.g*100 + 1; for (const s of [this.a, this.b]) for (const p of s){ lo = Math.min(lo, p.g*100); hi = Math.max(hi, p.g*100); }
+    hi = Math.min(hi, 16); lo = Math.max(lo, -8);
+    const st = niceStep(hi - lo + 1, 5);
+    pl.dom(0, this.T, Math.floor((lo-.3)/st)*st, Math.ceil((hi+.3)/st)*st); pl.axes({xlabel:'Year', ylabel:'% per year', zero:true, yfmt: v => fmtTick(v) + '%'});
+    pl.ref('y', this.sh.g*100, 'g = ' + pctT(this.sh.g));
+    pl.clip(); pl.line(this.a.map(p => [p.t, p.g*100]), C.A); pl.line(this.b.map(p => [p.t, p.g*100]), C.B); pl.unclip();
+    if (pl.hx != null){ const j = clamp(Math.round(pl.hx/this.dt), 0, this.a.length-1); pl.cross(this.a[j].t); pl.showTip(this.a[j].t, `Year ${fmtNum(this.a[j].t,1)}`, [{color:C.A, value:pctS(this.a[j].g,2), label:'Country A'},{color:C.B, value:pctS(this.b[j].g,2), label:'Country B'}]); }
+  }
+}
+function gapText(r){ return r.toFixed(2) + '×'; }
+
+/* =========================================================
+   Chapter 2: sorting game
+   ========================================================= */
+const SORT_ITEMS = [
+  ['Saving rate','s','exo','The Solow model assumes a fixed saving rate; it does not explain why people save what they do. It is a parameter.'],
+  ['Capital per worker','k','endo','The model works out k through accumulation: Δk = s f(k) − (δ+n+g)k.'],
+  ['Output per worker','y','endo','Determined by the model through y = f(k), once k is known.'],
+  ['Depreciation rate','δ','exo','A parameter describing how fast capital wears out. The model takes it as given.'],
+  ['Population growth rate','n','exo','Taken from outside. The Solow model does not explain birth rates or migration.'],
+  ['Consumption per worker','c','endo','The model determines it: c = (1 − s) f(k).'],
+  ['Rate of technological progress','g','exo','Solow treats technology as falling from the sky. Explaining g is the job of endogenous growth theory.'],
+  ['Steady-state capital','k*','endo','The model solves for it from s f(k*) = (δ+n+g)k*, using the exogenous parameters.'],
+  ['Capital share','α','exo','A parameter of the production function, fixed by technology.'],
+  ['Investment per worker','i','endo','Determined by the model: i = s f(k).'],
+  ['Initial capital stock','K₀','exo','An initial condition handed down by history. The model takes it as its starting point.'],
+  ['Growth rate of total output in the steady state','ΔY/Y','endo','The model derives it. The answer happens to be n + g, but it is an outcome of the model, not an assumption.'],
+  ['Real wage','w','endo','Equal to the marginal product of labour, so it depends on k, which the model determines.'],
+  ['Productivity level','A','exo','A parameter describing the overall efficiency of the economy.'],
+];
+function buildSort(host){
+  const score = el('div', {class:'scoreline'}); const scoreTxt = el('span'); const resetBtn = el('button', {class:'btn', type:'button', text:'Start again'});
+  score.append(scoreTxt, resetBtn); host.append(score);
+  const grid = el('div', {class:'sort-grid'}); host.append(grid);
+  let right = 0, done = 0;
+  const upd = () => scoreTxt.textContent = `Correct: ${right} of ${done} answered (${SORT_ITEMS.length} items)`;
+  const render = () => {
+    grid.textContent = ''; right = 0; done = 0; upd();
+    for (const [name, sym, ans, why] of SORT_ITEMS){
+      const card = el('div', {class:'card'});
+      const nm = el('div', {class:'name'}, name, el('span', {class:'m', text:sym}));
+      const v = el('div', {class:'verdict', 'aria-live':'polite'});
+      const b1 = el('button', {class:'btn', type:'button', text:'Endogenous'}), b2 = el('button', {class:'btn', type:'button', text:'Exogenous'});
+      const pick = choice => {
+        if (card.dataset.done) return; card.dataset.done = '1'; done++;
+        const ok = choice === ans; if (ok) right++;
+        card.classList.add(ok ? 'right' : 'wrong');
+        v.textContent = '';
+        v.append(el('b', {text: (ok ? '✓ Correct. ' : '✗ Not quite. ') }), `It is ${ans === 'endo' ? 'endogenous' : 'exogenous'}. ${why}`);
+        b1.disabled = b2.disabled = true; upd();
+      };
+      b1.onclick = () => pick('endo'); b2.onclick = () => pick('exo');
+      card.append(nm, el('div', {class:'btns'}, b1, b2), v); grid.append(card);
+    }
+  };
+  resetBtn.onclick = render; render();
+}
+
+/* =========================================================
+   Chapter 9: quiz
+   ========================================================= */
+const QUIZ = [
+  {q:'In the basic Solow model (no population or technology growth), what is true in the steady state?',
+   o:['Investment equals depreciation, so capital per worker is constant','Output per worker grows at the saving rate','Investment is zero','Consumption equals output'], a:0,
+   e:'The steady state is where s f(k*) = δk*. Investment exactly replaces worn-out capital, so Δk = 0.'},
+  {q:'A country permanently raises its saving rate. According to the Solow model, what happens in the long run?',
+   o:['Output per worker grows faster for ever','Output per worker reaches a higher level, but long-run growth is unchanged','Output per worker falls','Nothing changes, because saving is exogenous'], a:1,
+   e:'Higher saving raises k* and y*: a level effect. Growth is faster only during the transition; in the steady state, output per worker grows at g as before.'},
+  {q:'Other things equal, a country with faster population growth will have',
+   o:['higher capital and output per worker','lower capital and output per worker in the steady state','the same steady state, reached more quickly','a higher Golden Rule saving rate'], a:1,
+   e:'Faster population growth raises break-even investment (δ+n)k, so the break-even line is steeper and k* and y* are lower.'},
+  {q:'With technological progress at rate g, output per worker in the steady state grows at',
+   o:['0','n','g','n + g'], a:2,
+   e:'Output per effective worker is constant, and each worker becomes more effective at rate g, so Y/L = yE grows at g.'},
+  {q:'With population growth n and technological progress g, total output in the steady state grows at',
+   o:['g','n','n + g','s'], a:2,
+   e:'Y = y × E × L. With y constant, Y grows at the growth rate of E plus that of L: n + g.'},
+  {q:'Which condition defines the Golden Rule level of capital?',
+   o:['MPK = 0','MPK = δ + n + g','s = δ','Output per worker is maximised'], a:1,
+   e:'Steady-state consumption c* = f(k*) − (δ+n+g)k* is highest where its slope is zero: f′(k) = δ + n + g, or MPK − δ = n + g.'},
+  {q:'With Cobb–Douglas production y = k^α and α = 0.3, the Golden Rule saving rate is',
+   o:['0.03','0.30','0.50','0.70'], a:1,
+   e:'With Cobb–Douglas technology the Golden Rule saving rate equals capital\'s share, α. Here that is 30%.'},
+  {q:'An economy has more capital than the Golden Rule level and cuts its saving rate to the Golden Rule rate. What happens to consumption?',
+   o:['It falls at first, then rises above the old level','It rises immediately and stays above its old level','It falls permanently','It is unaffected'], a:1,
+   e:'With too much capital, less saving frees resources for consumption at once, and consumption remains higher all the way to the new steady state. Every generation gains, so the old position was dynamically inefficient.'},
+  {q:'Which of these is an endogenous variable in the Solow model?',
+   o:['The saving rate s','The rate of technological progress g','Capital per worker k','The population growth rate n'], a:2,
+   e:'The model determines k through capital accumulation. s, g and n are all taken as given from outside the model.'},
+  {q:'Why can capital accumulation alone not sustain growth in output per worker for ever?',
+   o:['Because saving rates always fall over time','Because of diminishing returns to capital','Because depreciation is zero','Because population growth is negative'], a:1,
+   e:'Each extra unit of capital adds less output. Eventually all investment is needed just to cover break-even investment, and k stops rising.'},
+  {q:'"Conditional convergence" means that',
+   o:['all countries end up equally rich','poor countries always grow faster than rich ones','each country converges to its own steady state, so poorer countries grow faster only if they share the same fundamentals','rich countries grow faster than poor ones'], a:2,
+   e:'Growth depends on the distance from a country\'s own steady state, which depends on its s, n, δ and technology. Only countries with the same fundamentals converge to the same income level.'},
+  {q:'A one-time 20% rise in the productivity level A has which effect in the Solow model?',
+   o:['A permanent rise in the growth rate of output per worker','A higher level of output per worker, with temporarily faster growth','No effect, because only g matters','A lower steady-state capital stock'], a:1,
+   e:'A higher A raises f(k) and investment, so k* and y* rise: a level effect. Long-run growth still equals g.'},
+];
+function buildQuiz(host, scoreEl, resetBtn){
+  let right = 0, done = 0;
+  const upd = () => scoreEl.textContent = `Score: ${right} of ${done} answered (${QUIZ.length} questions)` + (done === QUIZ.length ? (right >= 10 ? '. Excellent work.' : right >= 7 ? '. Good. Review the explanations for the ones you missed.' : '. Worth revisiting the chapters, then try again.') : '');
+  const render = () => {
+    host.textContent = ''; right = 0; done = 0; upd();
+    QUIZ.forEach((Q0, qi) => {
+      const order = Q0.o.map((_, i) => i);
+      for (let i = order.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [order[i], order[j]] = [order[j], order[i]]; }
+      const Q = {q:Q0.q, e:Q0.e, o: order.map(i => Q0.o[i]), a: order.indexOf(Q0.a)};
+      const box = el('div', {class:'quiz-q'});
+      box.append(el('div', {class:'q'}, el('b', {text:`Q${qi+1}`}), Q.q));
+      const opts = el('div', {class:'opts'});
+      const ex = el('div', {class:'explain', 'aria-live':'polite'});
+      const btns = Q.o.map((o, oi) => el('button', {class:'opt', type:'button', text:o, onclick: () => {
+        if (box.classList.contains('done')) return;
+        box.classList.add('done'); done++;
+        const ok = oi === Q.a; if (ok) right++;
+        btns.forEach((b, bi) => { b.disabled = true; if (bi === Q.a) b.classList.add('correct'); else if (bi === oi) b.classList.add('incorrect'); });
+        ex.textContent = (ok ? '✓ Correct. ' : '✗ Not quite. ') + Q.e; upd();
+      }}));
+      btns.forEach(b => opts.append(b));
+      box.append(opts, ex); host.append(box);
+    });
+  };
+  resetBtn.onclick = render; render();
+}
+
+/* =========================================================
+   Chapter 7: balanced growth table
+   ========================================================= */
+function updateBG(P){
+  const tb = $('#bgTable tbody'); if (!tb) return;
+  const rows = [
+    ['Capital per effective worker','k = K/(EL)','0',0],
+    ['Output per effective worker','y = Y/(EL)','0',0],
+    ['Output per worker','Y/L','g',P.g],
+    ['Capital per worker','K/L','g',P.g],
+    ['Consumption per worker','C/L','g',P.g],
+    ['Real wage','w','g',P.g],
+    ['Total output','Y','n + g',P.n+P.g],
+    ['Total capital','K','n + g',P.n+P.g],
+    ['Capital–output ratio','K/Y','0',0],
+    ['Real rental rate of capital','r = MPK','0',0],
+    ["Capital's share of income",'rK/Y = α','0',0],
+  ];
+  tb.textContent = '';
+  for (const [n,s,g,v] of rows){
+    const tr = el('tr'); tr.append(el('td', {text:n}), el('td', {class:'sym', text:s}), el('td', {class:'m', text:g}), el('td', {class:'num', text:pctT(v)}));
+    tb.append(tr);
+  }
+}
+
+/* =========================================================
+   Navigation, reading mode, theme, start-up
+   ========================================================= */
+function store(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+function load(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+
+function setMode(m){
+  document.body.classList.remove('mode-plain','mode-both','mode-tech');
+  document.body.classList.add('mode-' + m);
+  for (const b of $$('#modeSeg button')) b.setAttribute('aria-pressed', String(b.dataset.mode === m));
+  store('solow-mode', m);
+  requestAnimationFrame(() => PLOTS.forEach(p => p.draw()));
+}
+function isDark(){
+  const t = document.documentElement.getAttribute('data-theme');
+  if (t) return t === 'dark';
+  return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+}
+function applyTheme(){
+  readTheme();
+  $('#themeBtn').textContent = isDark() ? 'Light theme' : 'Dark theme';
+  for (const k of $$('i.key[data-c]')) k.style.background = C[k.dataset.c];
+  rebuildStaticLegends();
+  LABS.forEach(L => L.repaintLegends && L.repaintLegends());
+  PLOTS.forEach(p => p.draw());
+}
+function rebuildStaticLegends(){
+  // legends built from theme colours: recolour by matching labels
+  const map = {'Output f(k)':'output','Investment s·f(k)':'invest','Break-even (δ+n+g)k':'be','Consumption c':'cons','Consumption c (the gap)':'cons','Output y*':'output','Consumption c*':'cons','Investment i*':'invest','Output y':'output','Investment i':'invest','Country A':'A','Country B':'B'};
+  for (const sp of $$('.legend span')){
+    const label = sp.textContent.trim(), key = map[label], i = sp.querySelector('i');
+    if (key && i && !i.classList.contains('dash')) i.style.background = C[key];
+  }
+}
+
+function showChapter(id, scroll){
+  const target = document.getElementById(id);
+  if (!target || !target.classList.contains('chapter')) id = 'big-question';
+  for (const ch of $$('.chapter')) ch.classList.toggle('active', ch.id === id);
+  for (const a of $$('nav.chapters a')) { if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }
+  for (const L of LABS) if (L.playing) L.pause(true);
+  if (scroll) window.scrollTo({top:0, behavior: REDUCED ? 'auto' : 'smooth'});
+  const cur = $('nav.chapters a[aria-current="page"]'), ol = $('nav.chapters ol');
+  if (cur && ol && window.innerWidth <= 900) ol.scrollLeft = cur.offsetLeft - ol.clientWidth/2 + cur.clientWidth/2;
+  requestAnimationFrame(() => PLOTS.forEach(p => p.resize()));
+}
+
+function init(){
+  readTheme();
+  const savedTheme = load('solow-theme'); if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+  readTheme();
+  setMode(load('solow-mode') || 'both');
+  for (const b of $$('#modeSeg button')) b.addEventListener('click', () => setMode(b.dataset.mode));
+  $('#themeBtn').addEventListener('click', () => { const next = isDark() ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); store('solow-theme', next); applyTheme(); });
+  if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener && matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+  new ProdLab($('#prodLab'));
+  buildSort($('#sortGame'));
+  new SolowLab($('#lab1'), {model:1, p:{s:.25, d:.05, a:.33, A:1}, k0rel:.25, charts:['diagram','tub','kpath','yci'], shocks:['sUp','sDown','quake','dUp','Aup'], halfLife:true});
+  new SolowLab($('#lab2'), {model:2, p:{s:.25, d:.05, n:.015, a:.33, A:1}, k0rel:.3, charts:['diagram','growth','kpath','yci'], shocks:['sUp','nUp','quake']});
+  new SolowLab($('#lab3'), {model:3, p:{s:.25, d:.05, n:.01, g:.02, a:.33, A:1}, k0rel:.3, charts:['diagram','growth','kpath','yci'], shocks:['sUp','nUp','gUp','Aup','quake'], halfLife:true});
+  new GoldLab($('#goldLab'));
+  new SolowLab($('#lab4'), {model:3, p:{s:.25, d:.05, n:.01, g:.02, a:.33, A:1}, k0rel:1, charts:['diagram','kpath','growth','growthWide','log'], shocks:['sUp','sDown','gUp','Aup','nUp'], onChange: updateBG});
+  new ConvLab($('#convLab'));
+  new SolowLab($('#lab5'), {model:3, modelSwitch:true, p:{s:.2, d:.05, n:.015, g:.02, a:.33, A:1}, k0rel:.5, charts:['diagram','growth','kpath','yci','log'], shocks:['sUp','sDown','nUp','gUp','Aup','dUp','quake']});
+  buildQuiz($('#quizBox'), $('#quizScore'), $('#quizReset'));
+  paintKeys(document);
+
+  // chapter links switch chapters without the browser's jump-to-anchor
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a) return;
+    const id = a.getAttribute('href').slice(1), t = document.getElementById(id);
+    if (!t || !t.classList.contains('chapter')) return;
+    e.preventDefault();
+    if (location.hash !== '#' + id) history.pushState(null, '', '#' + id);
+    showChapter(id, true);
+  });
+  window.addEventListener('popstate', () => showChapter(location.hash.slice(1), true));
+  window.addEventListener('hashchange', () => showChapter(location.hash.slice(1), true));
+  showChapter(location.hash.slice(1) || 'big-question', false);
+  const toTop = () => window.scrollTo(0, 0);
+  setTimeout(toTop, 0); window.addEventListener('load', () => setTimeout(toTop, 0), {once:true});
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => PLOTS.forEach(p => p.draw()));
+  window.addEventListener('beforeprint', () => { document.body.classList.add('printing'); PLOTS.forEach(p => p.resize()); });
+  window.addEventListener('afterprint', () => { document.body.classList.remove('printing'); PLOTS.forEach(p => p.resize()); });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+</body>
+</html>
