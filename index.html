@@ -215,8 +215,8 @@ footer{margin-top:40px;background:var(--ink);color:#C9D2DB}
       <h1>Economics Simulators<span>Learn by moving the curves</span></h1>
       <p class="lede">Interactive models and games for undergraduate economics. Change a policy, shift a curve or work through the numbers, and see the theory respond in front of you.</p>
       <div class="hero-actions">
-        <a class="btn" href="#tools"><span>Browse the <span id="toolCount">15</span> tools</span></a>
-        <a class="btn ghost" href="#group-measure">New: Pakistan's balance of payments game</a>
+        <a class="btn" href="#tools"><span>Browse the <span id="toolCount">17</span> tools</span></a>
+        <a class="btn ghost" href="#group-metrics">New: Econometrics simulator guide</a>
         <a class="btn ghost" href="#history">Pakistan's economy in pictures</a>
       </div>
       <p class="byline">Built by <b>Khalil Ullah Mohammad</b> for economics students at Bahria University</p>
@@ -295,6 +295,7 @@ footer{margin-top:40px;background:var(--ink);color:#C9D2DB}
       <button type="button" data-filter="micro" aria-pressed="false">Microeconomics <span class="n" data-count="micro"></span></button>
       <button type="button" data-filter="macro" aria-pressed="false">Macroeconomics <span class="n" data-count="macro"></span></button>
       <button type="button" data-filter="measure" aria-pressed="false">Measuring the economy <span class="n" data-count="measure"></span></button>
+      <button type="button" data-filter="metrics" aria-pressed="false">Econometrics <span class="n" data-count="metrics"></span></button>
     </div>
     <label class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -487,6 +488,28 @@ footer{margin-top:40px;background:var(--ink);color:#C9D2DB}
           <div class="open">Open simulator <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
         </div>
       </a>
+
+      <a class="card" href="sollow.html" style="--c:#5D7A1F;--t:#EEF3E2" data-text="solow sollow growth model long run capital accumulation steady state saving rate investment golden rule population growth depreciation technology technological progress output per worker convergence mankiw">
+        <div class="thumb"><svg viewBox="0 0 320 140" aria-hidden="true">
+          <path d="M40 18 V122 H290" fill="none" stroke="#16202B" stroke-width="2"/>
+          <path d="M42 120 C 80 50, 150 30, 282 22" fill="none" stroke="#16202B" stroke-width="3" stroke-linecap="round" opacity=".45"/>
+          <path d="M42 120 C 80 82, 150 66, 282 58" fill="none" stroke="#5D7A1F" stroke-width="4" stroke-linecap="round"/>
+          <path d="M42 120 L250 38" stroke="#16202B" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round" opacity=".75"/>
+          <path d="M172 69 V122" stroke="#8E99A4" stroke-width="1.5" stroke-dasharray="3 4"/>
+          <circle cx="172" cy="69" r="6" fill="#16202B" stroke="#fff" stroke-width="2.5"/>
+          <text x="140" y="30" font-weight="700" font-size="12.5" fill="#16202B" opacity=".6">f(k)</text>
+          <text x="236" y="76" font-weight="700" font-size="12.5" fill="#5D7A1F">sf(k)</text>
+          <text x="254" y="46" font-weight="700" font-size="12.5" fill="#16202B">(n+δ)k</text>
+          <text x="166" y="136" font-weight="700" font-size="12" fill="#5D7A1F">k*</text>
+        </svg><span class="badge">New</span></div>
+        <div class="body">
+          <div class="kind">Simulator</div>
+          <h3>Solow Growth Model</h3>
+          <p class="desc">Watch capital per worker build up toward the steady state. Change the saving rate, population growth, depreciation and technology, and see what happens to output per worker in the long run.</p>
+          <ul class="tags"><li>Capital accumulation and the steady state</li><li>Saving rate and the Golden Rule</li><li>Population growth and depreciation</li><li>Technological progress</li></ul>
+          <div class="open">Open simulator <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+        </div>
+      </a>
  
       <a class="card" href="macro_simulator_v2.html" style="--c:#2E7D32;--t:#E5F3E6" data-text="macroeconomics simulator policy tools indicators scenario learning mode">
         <div class="thumb"><svg viewBox="0 0 320 140" aria-hidden="true">
@@ -611,7 +634,37 @@ footer{margin-top:40px;background:var(--ink);color:#C9D2DB}
  
     </div>
   </section>
- 
+
+  <!-- ================= ECONOMETRICS ================= -->
+  <section class="group" id="group-metrics" data-group="metrics">
+    <div class="group-banner ph" style="--g1:#123044;--g2:#2E6F8E"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/PK_Karachi_asv2020-02_img47_container_port.jpg?width=1280" alt="Ships and cranes at the port of Karachi, 2020" style="object-position:center" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('noimg')"><a class="gb-credit" href="https://commons.wikimedia.org/wiki/File:PK_Karachi_asv2020-02_img47_container_port.jpg" target="_blank" rel="noopener">Photo: Port of Karachi, 2020 · A.Savin, Free Art License</a><div class="gb-text"><h2>Econometrics</h2><p>Testing economic ideas against data, and the problems you will meet along the way</p></div></div>
+    <div class="grid">
+
+      <a class="card" href="econometrics.html" style="--c:#2E6F8E;--t:#E3ECF0" data-text="econometrics regression ols r-squared residual endogeneity omitted variable bias measurement error heteroskedasticity robust standard errors autocorrelation durbin watson newey west multicollinearity vif instrumental variables iv 2sls weak instruments hansen sargan unit root stationarity adf kpss spurious regression cointegration ardl bounds test error correction ecm var granger impulse response garch panel data fixed effects random effects hausman gmm nickell cross-sectional dependence logit probit tobit poisson quantile mmqr difference-in-differences event study regression discontinuity propensity score matching p-hacking overfitting stata r eviews">
+        <div class="thumb"><svg viewBox="0 0 320 140" aria-hidden="true">
+          <path d="M40 18 V122 H290" fill="none" stroke="#16202B" stroke-width="2"/>
+          <g fill="#2E6F8E" opacity=".75">
+            <circle cx="62" cy="108" r="4"/><circle cx="78" cy="96" r="4"/><circle cx="92" cy="104" r="4"/><circle cx="108" cy="88" r="4"/><circle cx="122" cy="94" r="4"/><circle cx="136" cy="78" r="4"/><circle cx="150" cy="84" r="4"/><circle cx="164" cy="66" r="4"/><circle cx="178" cy="74" r="4"/><circle cx="194" cy="58" r="4"/><circle cx="210" cy="64" r="4"/><circle cx="226" cy="48" r="4"/><circle cx="240" cy="56" r="4"/>
+          </g>
+          <path d="M52 112 L280 42" stroke="#16202B" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round" opacity=".6"/>
+          <path d="M52 116 L280 30" stroke="#E3120B" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="262" cy="104" r="6" fill="#fff" stroke="#E3120B" stroke-width="2.5"/>
+          <text x="86" y="66" font-weight="700" font-size="12.5" fill="#E3120B">estimate</text>
+          <text x="248" y="62" font-weight="700" font-size="12.5" fill="#16202B" opacity=".7">true β</text>
+          <text x="196" y="120" font-weight="700" font-size="12" fill="#E3120B">outlier</text>
+        </svg><span class="badge" style="background:#2E6F8E">Guide</span></div>
+        <div class="body">
+          <div class="kind">Simulator guide</div>
+          <h3>Econometrics Simulator Guide</h3>
+          <p class="desc">100 econometrics terms, each explained technically and intuitively, with where it causes trouble in real research and how to fix it. Sixteen simulators let you break a regression on purpose and watch what happens.</p>
+          <ul class="tags"><li>100 terms in 10 modules</li><li>16 Monte Carlo simulators</li><li>Symptom finder for regression output</li><li>Casebook of 16 research problems</li></ul>
+          <div class="open">Open the guide <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+        </div>
+      </a>
+
+    </div>
+  </section>
+
   <p class="empty" id="empty" hidden>No tools match that search. Try a broader word, such as "inflation" or "curve".</p>
 </main>
 
@@ -627,7 +680,7 @@ footer{margin-top:40px;background:var(--ink);color:#C9D2DB}
     <article class="era" style="--e:#1F7A4D"><div class="ph" data-fallback="Old State Bank building"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Old_building_of_State_Bank_of_Pakistan,_Now_its_known_as_State_Bank_Museum.jpg?width=960" alt="Red sandstone colonnade of the old State Bank of Pakistan building, Karachi" style="object-position:center 40%" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('noimg')"><span class="yr">1948</span></div><div class="era-body"><h3>Pakistan gets a central bank</h3><p>The State Bank of Pakistan began work in 1948 in Karachi&rsquo;s former Imperial Bank of India building, which is now the SBP Museum.</p><a class="era-link" href="islm_simulator.html"><span><small>Connect it: Monetary policy and interest rates</small>IS-LM Model</span><span aria-hidden="true">&rarr;</span></a></div></article>
     <article class="era" style="--e:#1F7A4D"><div class="ph" data-fallback="Mangla Dam"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Mangla_Dam_AerialView.jpg?width=960" alt="Aerial view of Mangla Dam on the Jhelum river" style="object-position:center" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('noimg')"><span class="yr">1967</span></div><div class="era-body"><h3>Mangla Dam</h3><p>Built on the Jhelum after the 1960 Indus Waters Treaty to store water for irrigation and to generate hydroelectric power.</p><a class="era-link" href="asad_simulator.html"><span><small>Connect it: More capacity moves LRAS right</small>AS-AD Model</span><span aria-hidden="true">&rarr;</span></a></div></article>
     <article class="era" style="--e:#1F7A4D"><div class="ph" data-fallback="Wheat fields, Punjab"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Wheat_Fields_in_Punjab.jpg?width=960" alt="Ripe wheat fields in Punjab at harvest time" style="object-position:center" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('noimg')"><span class="yr">Late 1960s</span></div><div class="era-body"><h3>The Green Revolution</h3><p>High-yielding wheat varieties, fertiliser and tubewells lifted Punjab&rsquo;s harvests. Bigger crops raise a question: what happens to farm prices?</p><a class="era-link" href="elasticity_simulator.html"><span><small>Connect it: Bumper harvests and inelastic demand</small>Elasticity Simulator</span><span aria-hidden="true">&rarr;</span></a></div></article>
-    <article class="era" style="--e:#1F7A4D"><div class="ph" data-fallback="Tarbela Dam"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Tarbela_Dam.jpg?width=960" alt="Tarbela Dam and lake on the Indus river" style="object-position:center" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('noimg')"><span class="yr">1976</span></div><div class="era-body"><h3>Tarbela Dam</h3><p>One of the world&rsquo;s largest earth-filled dams, on the Indus. More water and power raise what the economy can produce in the long run.</p><a class="era-link" href="dad_das_simulator.html"><span><small>Connect it: Natural output rises: both curves shift</small>DAD-DAS Model</span><span aria-hidden="true">&rarr;</span></a></div></article>
+    <article class="era" style="--e:#1F7A4D"><div class="ph" data-fallback="Tarbela Dam"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Tarbela_Dam.jpg?width=960" alt="Tarbela Dam and lake on the Indus river" style="object-position:center" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('noimg')"><span class="yr">1976</span></div><div class="era-body"><h3>Tarbela Dam</h3><p>One of the world&rsquo;s largest earth-filled dams, on the Indus. More water and power raise what the economy can produce in the long run.</p><a class="era-link" href="DAD_DAS_Simulator.html"><span><small>Connect it: Natural output rises: both curves shift</small>DAD-DAS Model</span><span aria-hidden="true">&rarr;</span></a></div></article>
     <article class="era" style="--e:#1E6FD9"><div class="ph" data-fallback="M-2 Motorway"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Pakistan%27s_M2_Motorway_passing_through_the_Salt_Range.jpg?width=960" alt="The M-2 motorway winding through the Salt Range" style="object-position:center" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('noimg')"><span class="yr">1997</span></div><div class="era-body"><h3>Motorway M-2</h3><p>The 375 km Lahore&ndash;Islamabad motorway cuts through the Salt Range. Big public projects like this draw on the nation&rsquo;s saving.</p><a class="era-link" href="loanable-funds-simulator.html"><span><small>Connect it: Public investment and crowding out</small>Loanable Funds Lab</span><span aria-hidden="true">&rarr;</span></a></div></article>
     <article class="era" style="--e:#1E6FD9"><div class="ph" data-fallback="Gwadar port"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Gwader_port,_Pakistan.jpg?width=960" alt="Cranes and berths at Gwadar port on the Arabian Sea" style="object-position:center" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('noimg')"><span class="yr">2007</span></div><div class="era-body"><h3>Gwadar deep-sea port</h3><p>A new port on the Arabian Sea, later a centrepiece of the China&ndash;Pakistan Economic Corridor. Foreign investment flows show up in the balance of payments.</p><a class="era-link" href="BOPquest.html"><span><small>Connect it: FDI in the financial account</small>BoP Quest: Pakistan</span><span aria-hidden="true">&rarr;</span></a></div></article>
     <article class="era" style="--e:#1E6FD9"><div class="ph" data-fallback="Port of Karachi today"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/PK_Karachi_asv2020-02_img47_container_port.jpg?width=960" alt="Ships and cranes at the port of Karachi, 2020" style="object-position:center" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('noimg')"><span class="yr">Today</span></div><div class="era-body"><h3>Pakistan trades with the world</h3><p>Karachi is still the country&rsquo;s busiest port. Output, prices, interest rates and trade all meet here: put them together in one model.</p><a class="era-link" href="macro_simulator_v2.html"><span><small>Connect it: Run the whole economy</small>Macroeconomics Simulator</span><span aria-hidden="true">&rarr;</span></a></div></article>
